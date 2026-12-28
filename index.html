@@ -15,12 +15,13 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<a class="skip" href="#view">Salta al contingut</a>
 <div class="login" id="login" hidden>
   <form class="card" novalidate>
     <svg viewBox="0 0 46 46" aria-hidden="true"><rect width="46" height="46" rx="14" fill="#161a18"/><path transform="translate(9.82 34) scale(.021 -.021)" fill="#ff5a36" d="M1191 750V0H969V664L1015 659L744 0H512L240 657L286 663V0H65V750H424L671 123H586L831 750Z"/><path d="M25.5 11.5l5-5" stroke="#ff5a36" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>
     <h1>Agent<em>.</em></h1>
-    <label class="f">Correu<input type="email" name="email" autocomplete="username" required></label>
-    <label class="f">Contrasenya<input type="password" name="password" autocomplete="current-password" required></label>
+    <label class="f">Correu<input type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <div class="pass"><label class="f">Contrasenya<input type="password" name="password" autocomplete="current-password" required></label><button type="button" class="link" id="show" aria-label="Mostra la contrasenya">Mostra</button></div>
     <div class="err" role="alert"></div>
     <button class="btn pri" type="submit">Entra</button>
   </form>
@@ -34,7 +35,7 @@
     <nav class="nav" id="nav" aria-label="Seccions"></nav>
     <div class="foot"><span id="sync"></span><button type="button" class="link" id="logout">Tanca la sessió</button></div>
   </aside>
-  <main class="main"><div class="notice" id="notice" role="status" hidden></div><div id="view" tabindex="-1"></div></main>
+  <main class="main"><div class="notice" id="notice" role="status" hidden><span></span><button type="button" class="link" id="retry">Torna-ho a provar</button></div><div id="view" tabindex="-1"></div></main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:24px">Aquesta pàgina necessita JavaScript.</p></noscript>

@@ -150,6 +150,9 @@ export function remove(col, id) {
   write(col); mark(col, [id]); emit();
 }
 
+/** Desfà un esborrat. */
+export const restore = (col, id) => save(col, { id, deletedAt: undefined });
+
 /** Buida la còpia d'aquest navegador, amb els pendents inclosos. El servidor no es toca. */
 export function clearLocal() {
   for (const c of Object.keys(COLLECTIONS)) { data[c] = []; try { localStorage.removeItem(PREFIX + c); } catch { /* sense accés */ } }

@@ -52,6 +52,16 @@ L'app d'Android llegeix `events.json` en mode estricte i no coneix `calendar` ni
 
 Quan l'app els admeti, cal treure `forApp` i `keepWebOnly` de `js/store.js`.
 
+## Disseny
+
+Els colors, les mides i les regles de forma són al començament de `css/style.css`. A part d'això:
+
+- **Esborrar** no pregunta abans: es fa i l'avís de baix ofereix «Desfés» (`removeWithUndo`). Només es pregunta (`ask`) el que no té marxa enrere.
+- **Formularis**: `onSubmit` retorna `{ field, text }` i l'error surt sota el camp. Tancar un formulari amb canvis demana si es descarten.
+- **Diàlegs**: el botó «Enrere» del navegador els tanca.
+- **Moviment**: els elements amb `data-key` van sols del lloc vell al nou quan es repinta (`repaint`). Si el sistema demana menys moviment, no es mou res.
+- **Mides de lletra** en `rem`, mai per sota de 12 px. Els controls fan 44 px amb el dit.
+
 ## Base de dades
 
 El projecte de Supabase és compartit amb altres aplicacions. Les taules d'aquesta web comencen per `agent_`:
