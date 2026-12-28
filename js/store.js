@@ -8,13 +8,19 @@ const PREFIX = "agent.cloud.";
 // La web antiga (martifarranc.github.io/agent/) comparteix navegador i domini amb aquesta.
 const OLD_PREFIX = "agent.web.";
 
+// Mesures de la bàscula, a part del pes.
+export const BODY_METRICS = [
+  "bmi", "bodyFatPct", "fatMassKg", "subcutaneousFatPct", "visceralFat", "musclePct", "muscleMassKg", "skeletalMusclePct", "skeletalMuscleKg",
+  "bonePct", "boneMassKg", "fatFreeMassKg", "waterPct", "waterMassKg", "proteinPct", "proteinMassKg", "metabolicAge", "bmrKcal",
+];
+
 // Camps propis de cada col·lecció. Un camp que no hi sigui no s'exporta, perquè l'app llegeix en mode estricte.
 export const COLLECTIONS = {
   notes: { app: true, file: "notes.json", fields: ["title", "body", "tags"] },
   tasks: { app: true, file: "tasks.json", fields: ["title", "details", "dueDate", "dueTime", "repeat", "remindMinutesBefore", "completedAt"] },
   events: { app: true, file: "events.json", fields: ["title", "start", "end", "timeZone", "allDay", "location", "details", "repeat"] },
   workouts: { app: false, file: "web_workouts.json", fields: ["date", "title", "minutes", "exercises", "note"] },
-  body: { app: false, file: "web_body.json", fields: ["date", "weightKg", "waistCm", "note"] },
+  body: { app: false, file: "web_body.json", fields: ["date", "weightKg", "waistCm", ...BODY_METRICS, "note"] },
 };
 const COMMON = ["id", "createdAt", "updatedAt", "deletedAt"];
 

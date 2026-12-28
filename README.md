@@ -15,6 +15,7 @@ El codi és públic. Les dades no: són a Supabase i només les pot llegir i can
 | `js/config.js` | Adreça i clau pública del projecte de Supabase |
 | `js/cloud.js` | Inici de sessió i sincronització |
 | `js/store.js` | Dades en memòria, amb una còpia al navegador per obrir ràpid i sense connexió |
+| `js/muscles.js` | Quins músculs treballa cada exercici, i els dibuixos del cos i de les màquines |
 | `js/views/` | Una vista per pestanya |
 | `supabase/migrations/` | Taules i regles d'accés |
 | `vendor/supabase.js` | `@supabase/supabase-js` 2.121.0, sense canvis |
@@ -34,7 +35,7 @@ El projecte de Supabase és compartit amb altres aplicacions. Les taules d'aques
 | `agent_tasks` | Tasques | `title` |
 | `agent_events` | Calendari | `title`, `starts_at`, `ends_at` |
 | `agent_workouts` | Cos, sessions | `day`, `title` |
-| `agent_body` | Cos, pes i cintura | `day` |
+| `agent_body` | Cos, pes, cintura i mesures de la bàscula | `day` |
 
 `agent_private.owner` diu quin compte hi té accés. En una instal·lació nova cal omplir-la un cop amb l'`id` de l'usuari.
 
@@ -46,6 +47,8 @@ insert into agent_notes (body, tags) values ('Una idea', array['app']);
 update agent_tasks set completed_at = now() where id = '…';
 update agent_tasks set deleted_at = now() where id = '…'; -- esborrar
 ```
+
+El mapa de músculs surt dels exercicis de cada sessió. Si un exercici surt com a «Múscul sense assignar», afegeix-ne el nom a `EXERCISES`, a `js/muscles.js`.
 
 `id`, `created_at` i `updated_at` es posen sols. Per llegir, filtra amb `deleted_at is null`.
 
