@@ -262,7 +262,7 @@ export const cos = {
       bars.push({ label: prettyDate(s).replace(/\.$/, ""), v: workouts.filter((w) => w.date >= s && w.date <= addDays(s, 6)).length });
     }
 
-    const chart = `<div class="evo"><h3>${shown.label}${shown.unit ? ` (${shown.unit})` : ""}, últims 120 dies</h3>${series.length ? lineChart(series, { unit: shown.unit, label: shown.label, w: isFit() || innerWidth >= 1200 ? viewWidth() / 2 - 24 : viewWidth(), h: isFit() ? Math.max(180, Math.min(innerHeight - 360, viewWidth() / 3)) : 240 }) : '<p class="empty">Cap registre els últims 120 dies.</p>'}</div>`;
+    const chart = `<div class="evo"><h3>${shown.label}${shown.unit ? ` (${shown.unit})` : ""}, últims 120 dies</h3>${series.length ? lineChart(series, { unit: shown.unit, label: shown.label, w: isFit() || innerWidth >= 1200 ? viewWidth() / 2 - 24 : viewWidth(), h: isFit() ? Math.max(180, Math.min(innerHeight - 360, innerHeight * 0.44, viewWidth() / 3)) : 240 }) : '<p class="empty">Cap registre els últims 120 dies.</p>'}</div>`;
 
     el.innerHTML = `
       <div class="head"><div><div class="lab">Entrenament i mesures</div><h1>Cos<em>.</em></h1><p class="tag">Els teus músculs, les màquines i les mesures.</p></div>

@@ -531,4 +531,4 @@ dialog .acts .sp { margin-right: auto; }
 @media (prefers-contrast: more) {
   :root { --mut: #c9c4b8; --ln: rgba(232, 226, 214, .45); }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
