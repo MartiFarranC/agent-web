@@ -25,6 +25,33 @@ El codi és públic. Les dades no: són a Supabase i només les pot llegir i can
 - El primer cop que s'entra en un navegador s'hi copia el que hi hagi desat la web antiga (`/agent/`).
 - «Dades» exporta i importa en el format de l'app.
 
+## Calendari
+
+Un esdeveniment pot ser d'un conjunt, que li dona color i una inicial al costat del títol. La llegenda del Calendari els mostra o els amaga.
+
+En prémer un dia, s'obre dins de la seva setmana; si es torna a prémer, es tanca. Es canvia de mes amb les fletxes, la tira de mesos o lliscant amb el dit, i amb les fletxes del teclat es va de dia en dia. Si el sistema demana menys moviment, no hi ha animacions.
+
+| Conjunt | `calendar` | Color |
+| --- | --- | --- |
+| Festius (F) | `festius` | verd `#2fbf6b` |
+| Vacances (V) | `vacances` | salmó `#ff5a36` |
+| Aniversaris (A) | `aniversaris` | blau `#5aa9ff` |
+| Cap | buit | sorra `#e8e2d6` |
+
+- Un esdeveniment es pot repetir cada dia, cada setmana o cada any (`YEARLY`). Les tasques no tenen repetició anual.
+- La repetició anual surt el mateix dia i mes a partir del primer any. El 29 de febrer surt el 28 quan l'any no és de traspàs.
+- En triar «Aniversaris», el formulari posa «Cada any».
+
+### Pendent de l'app
+
+L'app d'Android llegeix `events.json` en mode estricte i no coneix `calendar` ni `YEARLY`. Fins que els admeti:
+
+- La còpia de tot (`agent-web-*.json`) els porta i és l'única que ho recupera tot.
+- El ZIP per a l'app i l'`events.json` solt no els porten. A l'app, un esdeveniment anual hi surt només el primer any.
+- Si es torna a importar un `events.json` de l'app, els esdeveniments que ja hi ha conserven el conjunt i la repetició anual.
+
+Quan l'app els admeti, cal treure `forApp` i `keepWebOnly` de `js/store.js`.
+
 ## Base de dades
 
 El projecte de Supabase és compartit amb altres aplicacions. Les taules d'aquesta web comencen per `agent_`:
@@ -43,6 +70,7 @@ Per canviar-hi coses amb SQL, per exemple des d'un xat de Claude amb el connecto
 
 ```sql
 insert into agent_tasks (title, due_date, due_time) values ('Trucar al dentista', '2027-01-07', '09:30');
+insert into agent_events (title, starts_at, ends_at, all_day, calendar, repeat) values ('Aniversari', '2027-03-05', '2027-03-06', true, 'aniversaris', 'YEARLY');
 insert into agent_notes (body, tags) values ('Una idea', array['app']);
 update agent_tasks set completed_at = now() where id = '…';
 update agent_tasks set deleted_at = now() where id = '…'; -- esborrar

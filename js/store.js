@@ -14,11 +14,14 @@ export const BODY_METRICS = [
   "bonePct", "boneMassKg", "fatFreeMassKg", "waterPct", "waterMassKg", "proteinPct", "proteinMassKg", "metabolicAge", "bmrKcal",
 ];
 
+// Conjunts d'esdeveniments: [valor a la base de dades, nom].
+export const CALENDARS = [["festius", "Festius"], ["vacances", "Vacances"], ["aniversaris", "Aniversaris"]];
+
 // Camps propis de cada col·lecció. Un camp que no hi sigui no s'exporta, perquè l'app llegeix en mode estricte.
 export const COLLECTIONS = {
   notes: { app: true, file: "notes.json", fields: ["title", "body", "tags"] },
   tasks: { app: true, file: "tasks.json", fields: ["title", "details", "dueDate", "dueTime", "repeat", "remindMinutesBefore", "completedAt"] },
-  events: { app: true, file: "events.json", fields: ["title", "start", "end", "timeZone", "allDay", "location", "details", "repeat"] },
+  events: { app: true, file: "events.json", fields: ["title", "start", "end", "timeZone", "allDay", "location", "details", "repeat", "calendar"] },
   workouts: { app: false, file: "web_workouts.json", fields: ["date", "title", "minutes", "exercises", "note"] },
   body: { app: false, file: "web_body.json", fields: ["date", "weightKg", "waistCm", ...BODY_METRICS, "note"] },
 };
@@ -171,15 +174,33 @@ export function clean(col, it) {
     if (empty(v)) continue;
     if (k === "repeat" && v === "NONE") continue;
     if (k === "allDay" && v === false) continue;
+    if (k === "calendar" && !CALENDARS.some(([id]) => id === v)) continue;
     out[k] = k === "exercises" ? cleanExercises(v) : v;
   }
   return out;
 }
 
 /** Fitxers que entén l'app. En rebutja tota la còpia si n'hi troba algun de desconegut. */
-export const appFiles = () => Object.entries(COLLECTIONS).filter(([, d]) => d.app).map(([c, d]) => ({ name: d.file, text: JSON.stringify(exportCollection(c), null, 2) }));
+export const appFiles = () => Object.entries(COLLECTIONS).filter(([, d]) => d.app).map(([c, d]) => ({ name: d.file, text: JSON.stringify(exportFile(c), null, 2) }));
 
-/** Contingut d'un fitxer d'una col·lecció, ordenat per id perquè els diffs siguin petits. */
+/** Un esdeveniment tal com l'entén l'app, que rebutja «calendar» i «YEARLY». Els dos només van a la còpia de tot. */
+function forApp({ calendar, ...e }) {
+  if (e.repeat === "YEARLY") delete e.repeat;
+  return e;
+}
+/** El contrari: si un fitxer de l'app porta un esdeveniment que ja hi és, conserva el que l'app no pot dir. */
+function keepWebOnly(item, mine) {
+  if (mine.calendar && !item.calendar) item.calendar = mine.calendar;
+  if (mine.repeat === "YEARLY" && !item.repeat) item.repeat = "YEARLY";
+}
+
+/** Fitxer solt d'una col·lecció, en el format de l'app si és una de les seves. */
+export function exportFile(col) {
+  const file = exportCollection(col);
+  return col === "events" ? { ...file, items: file.items.map(forApp) } : file;
+}
+
+/** Contingut complet d'una col·lecció, ordenat per id perquè els diffs siguin petits. */
 export function exportCollection(col) {
   const items = all(col).map((x) => clean(col, x)).sort((a, b) => (a.id < b.id ? -1 : 1));
   return { schemaVersion: SCHEMA_VERSION, collection: col, items };
@@ -192,7 +213,7 @@ export function exportBundle() {
 }
 
 /** Fusiona un fitxer d'una col·lecció: per cada id guanya l'element amb updatedAt més recent. */
-function mergeCollection(col, file, report) {
+function mergeCollection(col, file, report, fromBundle = false) {
   if (!COLLECTIONS[col]) { report.skipped.push(`${col}: col·lecció desconeguda`); return; }
   if (file.schemaVersion !== SCHEMA_VERSION) { report.skipped.push(`${col}: versió d'esquema ${file.schemaVersion}, aquesta web només entén la ${SCHEMA_VERSION}`); return; }
   if (!Array.isArray(file.items)) { report.skipped.push(`${col}: no té llista d'elements`); return; }
@@ -208,6 +229,7 @@ function mergeCollection(col, file, report) {
     const item = clean(col, it);
     if (!item.createdAt) item.createdAt = nowIso();
     if (!item.updatedAt) item.updatedAt = item.createdAt;
+    if (mine && col === "events" && !fromBundle) keepWebOnly(item, mine);
     if (!mine) { data[col].push(item); changed.push(item.id); report.added++; }
     else if (String(item.updatedAt) > String(mine.updatedAt || "")) { data[col][data[col].indexOf(mine)] = item; changed.push(item.id); report.updated++; }
   }
@@ -221,7 +243,7 @@ export function importText(text) {
   let json;
   try { json = JSON.parse(text); } catch { report.skipped.push("No és un JSON vàlid"); return report; }
   if (json && json.agentWebBundle === 1 && json.collections) {
-    for (const [col, f] of Object.entries(json.collections)) mergeCollection(col, f, report);
+    for (const [col, f] of Object.entries(json.collections)) mergeCollection(col, f, report, true);
   } else if (json && typeof json.collection === "string") {
     mergeCollection(json.collection, json, report);
   } else report.skipped.push("No s'ha reconegut el format");

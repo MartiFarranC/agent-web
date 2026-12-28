@@ -14,6 +14,7 @@
   --co-soft: rgba(255, 90, 54, .14);
   --onco: #120806;
   --ok: #2fbf6b;
+  --blue: #5aa9ff;
   --ln: rgba(232, 226, 214, .13);
   --side: 248px;
   --r: 0;
@@ -151,27 +152,74 @@ button.chip.on { color: var(--ink); border-color: var(--co); }
 .note p { margin: 0 0 12px; color: var(--ink); opacity: .85; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden; }
 .note .lab { display: block; margin-top: 10px; }
 
-/* calendari */
-.cal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-.cal-head h2 { font-size: clamp(20px, 3vw, 28px); flex: 1; min-width: 180px; text-transform: capitalize; }
-.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--ln); border-radius: var(--r); overflow: hidden; background: var(--card); }
-.cal .dow { padding: 9px 4px; text-align: center; font: 600 11px "JetBrains Mono", monospace; color: var(--mut); border-bottom: 1px solid var(--ln); letter-spacing: .06em; text-transform: uppercase; }
-.cal .day {
-  min-height: 104px; padding: 6px; border: 0; border-right: 1px solid var(--ln); border-bottom: 1px solid var(--ln);
-  background: transparent; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px; transition: background .15s;
-}
-.cal .day:nth-child(7n+7) { border-right: 0; }
-.cal .day:hover { background: var(--card2); }
-.cal .day.out { opacity: .38; }
-.cal .day.sel { background: var(--co-soft); }
-.cal .day .d { font: 600 13px "JetBrains Mono", monospace; width: 26px; height: 26px; display: grid; place-items: center; }
-.cal .day.today .d { background: var(--co); color: var(--onco); }
-.pill { font-size: 12px; line-height: 1.25; padding: 2px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
-.pill.ev { border-left: 3px solid var(--co); color: var(--ink); font-weight: 600; }
-.pill.tk { border-left: 3px solid var(--mut); color: var(--ink); }
-.pill.tk.done { text-decoration: line-through; opacity: .55; }
-.pill.more { color: var(--mut); padding: 0 9px; }
-.daypanel { margin-top: 16px; }
+/* conjunts d'esdeveniments: sense conjunt, color sorra */
+.set-festius { --set: var(--ok); }
+.set-vacances { --set: var(--co); }
+.set-aniversaris { --set: var(--blue); }
+.mark { color: var(--set); font: 700 .92em "JetBrains Mono", monospace; margin-right: .45em; text-decoration: none; }
+.t.ev { border-left: 3px solid var(--set, var(--ink)); padding-left: 10px; }
+
+/* calendari: setmanes separades per línies, sense caselles. Els esdeveniments són cintes de color ple. */
+.cal-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.cal-title { font-size: clamp(26px, 8vw, 92px); font-weight: 800; letter-spacing: -.05em; overflow: hidden; padding: .04em .08em .16em 0; margin-left: -.04em; }
+.cal-title span { display: block; }
+.cal-title em { font-style: normal; color: var(--co); }
+.cal-nav { display: flex; align-items: center; padding-bottom: 14px; }
+.cal-nav button { background: none; border: 0; cursor: pointer; min-width: 44px; height: 44px; padding: 0 10px; font: 600 13px Unbounded, Inter, sans-serif; transition: color .2s; }
+.cal-nav svg { display: block; width: 26px; stroke: currentColor; fill: none; stroke-width: 2; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.cal-nav button:hover { color: var(--co); }
+.cal-nav button:first-child:hover svg { transform: translateX(-6px); }
+.cal-nav button:last-child:hover svg { transform: translateX(6px); }
+.rail { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); border-bottom: 1px solid var(--ln); }
+.rail button { background: none; border: 0; padding: 12px 0; cursor: pointer; font: 600 12px "JetBrains Mono", monospace; color: var(--mut); transition: color .2s; }
+.rail button:hover, .rail button[aria-current] { color: var(--ink); }
+.rail i { position: absolute; bottom: -1px; height: 3px; width: calc(100% / 12); background: var(--co); }
+.cal-sets { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 8px 0 18px; }
+.cal-sets button { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0; background: none; border: 0; cursor: pointer; font-size: 14px; font-weight: 500; transition: color .2s; }
+:is(.cal-sets, .open) .mark { display: inline-grid; place-items: center; width: 20px; height: 20px; margin: 0; background: var(--set); color: var(--onco); font-size: 12px; transition: background .2s, color .2s, transform .3s cubic-bezier(.2, .8, .2, 1); }
+.cal-sets button:hover .mark { transform: rotate(-12deg) scale(1.12); }
+.cal-sets [aria-pressed=false] { color: var(--mut); text-decoration: line-through; }
+.cal-sets [aria-pressed=false] .mark { background: transparent; color: var(--mut); box-shadow: inset 0 0 0 1.5px var(--mut); }
+
+.cal { position: relative; overflow: clip; touch-action: pan-y; }
+.dows, .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.dows span { padding: 0 0 8px 8px; font: 600 12px "JetBrains Mono", monospace; color: var(--mut); }
+.leaving { position: absolute; left: 0; right: 0; }
+.week { position: relative; grid-template-rows: 48px repeat(var(--lanes), 24px) minmax(18px, 1fr); row-gap: 3px; min-height: 112px; padding-bottom: 6px; border-top: 1px solid var(--ln); background: var(--bg); }
+.day { position: relative; grid-row: 1 / -1; margin-bottom: -6px; padding: 8px; border: 0; background: none; cursor: pointer; display: flex; align-items: flex-start; }
+.day:focus-visible { outline-offset: -2px; }
+.day .d { position: relative; min-width: 34px; height: 34px; display: grid; place-items: center start; font: 600 22px/1 Unbounded, Inter, sans-serif; letter-spacing: -.04em; transform-origin: 0 50%; transition: transform .3s cubic-bezier(.2, .8, .2, 1), color .2s; }
+.day.past .d, .day.end .d { color: var(--mut); }
+.day.out .d { color: var(--mut); opacity: .4; }
+.day.today .d { color: var(--co); }
+.day .cursor { position: absolute; left: 0; top: 4px; width: 50px; height: 42px; background: var(--co); }
+.day.sel .d { color: var(--onco); opacity: 1; width: 34px; place-items: center; }
+@media (hover: hover) { .day:not(.sel):hover .d { transform: scale(1.35); color: var(--ink); opacity: 1; } }
+.rib { z-index: 1; pointer-events: none; margin-right: 4px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--set, var(--ink)); color: var(--onco); font-size: 13px; font-weight: 600; line-height: 24px; transform-origin: 0 50%; }
+.rib .mark { color: inherit; }
+.rib time { font: 600 11px "JetBrains Mono", monospace; margin-right: 6px; }
+.rib.tk { background: none; color: var(--ink); font-weight: 500; box-shadow: inset 0 0 0 1.5px var(--mut); }
+.rib.tk.done { text-decoration: line-through; color: var(--mut); }
+.rib-more { pointer-events: none; padding-left: 8px; font: 600 12px/18px "JetBrains Mono", monospace; color: var(--mut); }
+
+/* dia obert, dins de la seva setmana */
+.open { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px 36px; padding: 22px; background: var(--ink); color: var(--bg); scroll-margin: 20px 0 100px; }
+.open-day b { display: block; font: 800 84px/.9 Unbounded, Inter, sans-serif; letter-spacing: -.07em; min-width: 1.5em; }
+.open-day span { display: block; margin-top: 12px; font-weight: 600; }
+.open small { display: block; font-size: 13px; font-weight: 400; color: #55524b; }
+.open-list p { margin: 11px 0; color: #55524b; }
+.open .thing { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 9px 0; border: 0; border-bottom: 1px solid rgba(11, 13, 12, .18); background: none; text-align: left; }
+.open button.thing, .open button.what { cursor: pointer; }
+.open .when { flex: none; width: 78px; font: 600 12px "JetBrains Mono", monospace; }
+.open .what { flex: 1; padding: 0; border: 0; background: none; text-align: left; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.open .what .mark { margin-right: 9px; vertical-align: 2px; }
+.open button.thing:hover .what, .open button.what:hover { transform: translateX(8px); }
+.open .done .what { text-decoration: line-through; color: #55524b; }
+.open .chk { border-color: var(--bg); margin-right: 56px; }
+.open-acts { display: grid; gap: 8px; align-content: start; }
+.open .btn { border-color: var(--bg); color: var(--bg); }
+.open .btn:hover { background: var(--bg); color: var(--ink); }
+.open :focus-visible { outline-color: var(--bg); }
 
 /* cos */
 .charts { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-bottom: 18px; }
@@ -262,8 +310,26 @@ dialog .acts .sp { margin-right: auto; }
   .nav a { flex-direction: column; gap: 3px; padding: 10px 6px 5px; border-left: 0; border-top: 2px solid transparent; font-size: 11px; flex: 1 0 auto; align-items: center; }
   .nav a .n { display: none; }
   .main { padding: 20px 14px 110px; }
-  .cal .day { min-height: 74px; padding: 4px; }
-  .pill { font-size: 10.5px; padding: 1px 4px; }
+  .cal-nav { padding-bottom: 6px; margin-right: -10px; }
+  .cal-nav button { padding: 0 9px; }
+  .rail button { font-size: 11px; }
+  .dows span { padding-left: 4px; }
+  .week { grid-template-rows: 40px repeat(var(--lanes), 19px) minmax(15px, 1fr); row-gap: 2px; min-height: 84px; }
+  .day { padding: 4px; }
+  .day .d { font-size: 17px; min-width: 32px; height: 32px; }
+  .day.sel .d { width: 32px; }
+  .day .cursor { top: 2px; width: 40px; height: 36px; }
+  .rib { margin-right: 2px; padding: 0 4px; font-size: 11px; line-height: 19px; }
+  .rib .mark { margin-right: .3em; }
+  .rib time { display: none; }
+  .rib-more { padding-left: 4px; font-size: 11px; line-height: 15px; }
+  .open { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px 16px; }
+  .open-day { display: flex; align-items: flex-end; gap: 12px; }
+  .open-day b { font-size: 64px; min-width: 0; }
+  .open .chk { margin-right: 0; }
+  .open .when { width: 74px; }
+  .open-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .open .btn { padding: 0 6px; min-height: 44px; }
   .muscles { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .muscles h2 { margin: 0; }
   .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

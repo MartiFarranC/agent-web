@@ -1,7 +1,7 @@
 // Avui: resum del dia i captura ràpida.
 import * as store from "../store.js";
 import { esc, today, addDays, mondayOf, prettyDate, relDate, DAYS, MONTHS, parseYmd, cap, toast } from "../util.js";
-import { tasksOn, eventsOn, toggleTask, taskForm, eventForm, noteForm } from "../forms.js";
+import { tasksOn, eventsOn, toggleTask, taskForm, eventForm, noteForm, setClass, setMark } from "../forms.js";
 
 const recurs = (t) => t.repeat === "DAILY" || t.repeat === "WEEKLY";
 /** Tasques endarrerides que encara s'han de fer. */
@@ -53,7 +53,7 @@ export const avui = {
           <div class="list">${[...overdue, ...todays].map(taskRow).join("") || '<div class="empty">Res per avui.</div>'}</div>
         </div>
         <div class="card"><h3>Esdeveniments</h3>
-          <div class="list">${events.map((e) => `<div class="item"><div class="t" data-event="${e.id}">${esc(e.title)}<small>${e.allDay ? "Tot el dia" : esc(e.start.slice(11, 16) + "–" + e.end.slice(11, 16))}${e.location ? " · " + esc(e.location) : ""}</small></div></div>`).join("") || '<div class="empty">Cap esdeveniment.</div>'}</div>
+          <div class="list">${events.map((e) => `<div class="item"><div class="t ev ${setClass(e)}" data-event="${e.id}">${setMark(e)}${esc(e.title)}<small>${e.allDay ? "Tot el dia" : esc(e.start.slice(11, 16) + "–" + e.end.slice(11, 16))}${e.location ? " · " + esc(e.location) : ""}</small></div></div>`).join("") || '<div class="empty">Cap esdeveniment.</div>'}</div>
         </div>
         <div class="card"><h3>Cos</h3>
           <div class="stats" style="margin:0">

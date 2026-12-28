@@ -35,7 +35,7 @@ export const dades = {
         </tbody></table></div>
 
         <div class="card"><h3>Exporta</h3>
-          <p class="mut" style="margin-top:0;font-size:14px">La còpia de tot serveix per recuperar aquesta web. El ZIP porta idees, tasques i esdeveniments, i s'importa des de la configuració de l'app.</p>
+          <p class="mut" style="margin-top:0;font-size:14px">La còpia de tot serveix per recuperar aquesta web. El ZIP porta idees, tasques i esdeveniments, i s'importa des de la configuració de l'app. L'app encara no coneix els conjunts ni la repetició anual: només van a la còpia de tot.</p>
           <div class="bar" style="margin:0"><button class="btn pri" data-bundle>Còpia de tot</button><button class="btn" data-app>ZIP per a l'app</button></div>
           <div class="chips" style="margin-top:12px">${Object.entries(store.COLLECTIONS).map(([c, d]) => `<button class="chip" data-exp="${c}">${d.file}</button>`).join("")}</div>
         </div>
@@ -61,7 +61,7 @@ export const dades = {
     el.querySelector("[data-app]").onclick = () => download(`agent-${stamp()}.zip`, zip(store.appFiles()));
     el.onclick = (e) => {
       const x = e.target.closest("[data-exp]");
-      if (x) download(store.COLLECTIONS[x.dataset.exp].file, json(store.exportCollection(x.dataset.exp)));
+      if (x) download(store.COLLECTIONS[x.dataset.exp].file, json(store.exportFile(x.dataset.exp)));
     };
     el.querySelector("[data-imp]").onchange = async (e) => {
       const lines = [];
