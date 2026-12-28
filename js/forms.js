@@ -3,10 +3,11 @@ import * as store from "./store.js";
 import { esc, openForm, formData, today, addDays, diffDays, ZONE, toast } from "./util.js";
 
 const REPEATS = [["NONE", "No es repeteix"], ["DAILY", "Cada dia"], ["WEEKLY", "Cada setmana"]];
+const EVENT_REPEATS = [...REPEATS, ["YEARLY", "Cada any"]];
 const REMINDS = [["", "Sense avís"], ["0", "A l'hora"], ["5", "5 min abans"], ["10", "10 min abans"], ["30", "30 min abans"], ["60", "1 h abans"], ["1440", "1 dia abans"]];
 const opts = (list, sel) => list.map(([v, l]) => `<option value="${v}"${String(sel ?? "") === v ? " selected" : ""}>${l}</option>`).join("");
 
-/* ---------- Ocurrències (repeticions diàries i setmanals) ---------- */
+/* ---------- Ocurrències (repeticions) ---------- */
 
 export function taskOccursOn(t, day) {
   if (!t.dueDate || t.deletedAt) return false;
@@ -22,16 +23,38 @@ export function eventSpan(e) {
   if ((e.allDay || e.end.slice(11) === "00:00") && last > first) last = addDays(last, -1);
   return [first, last];
 }
+/** El mateix dia i mes, uns anys després. El 29 de febrer passa al 28 si l'any no és de traspàs. */
+function addYears(s, n) {
+  const y = Number(s.slice(0, 4)) + n;
+  const leap = new Date(y, 1, 29).getMonth() === 1;
+  return `${String(y).padStart(4, "0")}${s.slice(4) === "-02-29" && !leap ? "-02-28" : s.slice(4)}`;
+}
 export function eventOccursOn(e, day) {
   if (e.deletedAt) return false;
   const [first, last] = eventSpan(e);
   const n = diffDays(first, day);
   if (e.repeat === "DAILY") return n >= 0;
   if (e.repeat === "WEEKLY") return n >= 0 && n % 7 === 0;
+  if (e.repeat === "YEARLY") {
+    // Un esdeveniment que passa el cap d'any pot haver començat l'any anterior.
+    const years = Number(day.slice(0, 4)) - Number(first.slice(0, 4));
+    return [years, years - 1].some((k) => k >= 0 && day >= addYears(first, k) && day <= addYears(last, k));
+  }
   return day >= first && day <= last;
 }
 export const eventsOn = (day) => store.list("events").filter((e) => eventOccursOn(e, day)).sort((a, b) => (a.allDay ? "" : a.start.slice(11)) < (b.allDay ? "" : b.start.slice(11)) ? -1 : 1);
 export const tasksOn = (day) => store.list("tasks").filter((t) => taskOccursOn(t, day)).sort((a, b) => (a.dueTime || "99") < (b.dueTime || "99") ? -1 : 1);
+
+/** Text de la repetició d'un esdeveniment, o buit. */
+export const repeatLabel = (e) => ({ DAILY: "cada dia", WEEKLY: "cada setmana", YEARLY: "cada any" }[e.repeat] || "");
+const calendarName = (e) => store.CALENDARS.find(([id]) => id === e.calendar)?.[1];
+/** Classe que dona el color del conjunt. */
+export const setClass = (e) => (calendarName(e) ? `set-${e.calendar}` : "");
+/** Inicial del conjunt, perquè no es distingeixi només pel color. */
+export const setMark = (e) => {
+  const name = calendarName(e);
+  return name ? `<abbr class="mark" title="${name}" aria-label="${name}">${name[0]}</abbr>` : "";
+};
 
 /** Marca una tasca com a feta o la reobre. Les que es repeteixen passen a la propera data. */
 export function toggleTask(t) {
@@ -109,7 +132,10 @@ export function eventForm(e, defaults = {}) {
       </div>
       <label class="f">Lloc<input name="location" value="${esc(e?.location || "")}"></label>
       <label class="f">Detalls<textarea name="details" style="min-height:70px">${esc(e?.details || "")}</textarea></label>
-      <label class="f">Repetició<select name="repeat">${opts(REPEATS, e?.repeat || "NONE")}</select></label>`,
+      <div class="row">
+        <label class="f">Calendari<select name="calendar">${opts([["", "Cap"], ...store.CALENDARS], e?.calendar)}</select></label>
+        <label class="f">Repetició<select name="repeat">${opts(EVENT_REPEATS, e?.repeat || "NONE")}</select></label>
+      </div>`,
     onDelete: e ? () => store.remove("events", e.id) : null,
     onSubmit(form) {
       const f = formData(form);
@@ -130,12 +156,20 @@ export function eventForm(e, defaults = {}) {
       store.save("events", {
         ...(e ? { id: e.id } : {}),
         title, start, end, timeZone: e?.timeZone || ZONE, allDay: all,
-        location: f.location.trim() || undefined, details: f.details.trim() || undefined, repeat: f.repeat,
+        location: f.location.trim() || undefined, details: f.details.trim() || undefined, repeat: f.repeat, calendar: f.calendar || undefined,
       });
     },
     onOpen(form) {
       const sync = () => form.querySelectorAll(".tm").forEach((el) => { el.style.display = form.elements.allDay.checked ? "none" : ""; });
       form.elements.allDay.addEventListener("change", sync); sync();
+      // Un aniversari es repeteix cada any: es tria sol, i es desfà si el conjunt canvia i ningú no ho ha tocat.
+      const { calendar, repeat } = form.elements;
+      let auto = false;
+      repeat.addEventListener("change", () => { auto = false; });
+      calendar.addEventListener("change", () => {
+        if (calendar.value === "aniversaris" && repeat.value === "NONE") { repeat.value = "YEARLY"; auto = true; }
+        else if (calendar.value !== "aniversaris" && auto) { repeat.value = "NONE"; auto = false; }
+      });
     },
   });
   return dlg;
