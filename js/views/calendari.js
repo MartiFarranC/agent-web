@@ -2,11 +2,10 @@
 // render() pinta l'estat tal com és, sense moviment. El moviment l'afegeixen les accions (paint), perquè un repintat
 // per sincronització no torni a animar res.
 import * as store from "../store.js";
-import { $, $$, esc, today, ymd, addDays, diffDays, mondayOf, parseYmd, MONTHS, DOW, DAYS, cap } from "../util.js";
+import { $, $$, esc, today, ymd, addDays, diffDays, mondayOf, parseYmd, MONTHS, DOW, DAYS, cap, still, move as animate } from "../util.js";
 import { eventsOn, tasksOn, eventForm, taskForm, toggleTask, repeatLabel, setClass, setMark } from "../forms.js";
 
 const LANES = 3;
-const EASE = "cubic-bezier(.2, .8, .2, 1)";
 
 const monthOf = (day) => { const d = parseYmd(day); return { y: d.getFullYear(), m: d.getMonth() }; };
 let cur = monthOf(today());
@@ -77,7 +76,7 @@ function panelHtml(day) {
     <div class="open-day"><b>${d.getDate()}</b><span>${cap(DAYS[d.getDay()])}<small>${when(day)}</small></span></div>
     <div class="open-list">
       ${events.map((e) => `<button class="thing ${setClass(e)}" data-ev="${e.id}"><span class="when">${e.allDay ? "tot el dia" : esc(e.start.slice(11, 16))}</span><span class="what">${setMark(e)}${esc(e.title)}<small>${esc([e.location, repeatLabel(e)].filter(Boolean).join(" · "))}</small></span></button>`).join("")}
-      ${tasks.map((x) => `<div class="thing tk${x.completedAt ? " done" : ""}"><button class="chk" role="checkbox" aria-checked="${!!x.completedAt}" aria-label="Marca com a feta" data-toggle="${x.id}"></button><button class="what" data-tk="${x.id}">${esc(x.title)}<small>${x.dueTime ? esc(x.dueTime) : "Tasca"}</small></button></div>`).join("")}
+      ${tasks.map((x) => `<div class="thing tk${x.completedAt ? " done" : ""}"><button class="chk" role="checkbox" aria-checked="${!!x.completedAt}" aria-label="Feta: ${esc(x.title)}" data-toggle="${x.id}"></button><button class="what" data-tk="${x.id}">${esc(x.title)}<small>${x.dueTime ? esc(x.dueTime) : "Tasca"}</small></button></div>`).join("")}
       ${away ? `<p>${away} ${away === 1 ? "esdeveniment amagat" : "esdeveniments amagats"} pel filtre.</p>` : !events.length && !tasks.length ? "<p>Res programat aquest dia.</p>" : ""}
     </div>
     <div class="open-acts"><button class="btn sm" data-addev>+ Esdeveniment</button><button class="btn sm" data-addtask>+ Tasca</button></div>
@@ -86,8 +85,7 @@ function panelHtml(day) {
 
 /* ---------- Moviment ---------- */
 
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const move = (node, frames, opts = {}) => (still() || !node ? null : node.animate(frames, { duration: 420, easing: EASE, fill: "backwards", ...opts }));
+const move = (node, frames, opts = {}) => animate(node, frames, { duration: 420, ...opts });
 const boxes = (root, sel, key) => new Map($$(sel, root).map((n) => [n.dataset[key], n.getBoundingClientRect()]));
 
 /** Canvi de mes: les setmanes velles surten per un costat i les noves entren per l'altre, una darrere l'altra. */
@@ -234,9 +232,9 @@ export const calendari = {
       <div class="cal-top">
         <div><div class="lab">Calendari ${cur.y}</div><h1 class="cal-title" aria-label="${MONTHS[cur.m]} ${cur.y}"><span>${cap(MONTHS[cur.m])}<em>.</em></span></h1></div>
         <div class="cal-nav">
-          <button data-nav="-1" aria-label="Mes anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M11 5l-7 7 7 7"/></svg></button>
+          <button data-nav="-1" aria-label="Mes anterior" title="Mes anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M11 5l-7 7 7 7"/></svg></button>
           <button data-nav="0">Avui</button>
-          <button data-nav="1" aria-label="Mes següent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></button>
+          <button data-nav="1" aria-label="Mes següent" title="Mes següent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></button>
         </div>
       </div>
       <div class="rail" role="group" aria-label="Mesos de ${cur.y}">${MONTHS.map((m, i) => `<button data-month="${i}" aria-label="${m}"${i === cur.m ? ' aria-current="true"' : ""}>${m.slice(0, 3)}</button>`).join("")}<i style="left:${(cur.m * 100) / 12}%"></i></div>

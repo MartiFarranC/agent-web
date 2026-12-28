@@ -1,6 +1,6 @@
 // Formularis i regles compartides per les vistes: tasques, esdeveniments i idees.
 import * as store from "./store.js";
-import { esc, openForm, formData, today, addDays, diffDays, ZONE, toast } from "./util.js";
+import { esc, openForm, formData, today, addDays, diffDays, relDate, ZONE, toast } from "./util.js";
 
 const REPEATS = [["NONE", "No es repeteix"], ["DAILY", "Cada dia"], ["WEEKLY", "Cada setmana"]];
 const EVENT_REPEATS = [...REPEATS, ["YEARLY", "Cada any"]];
@@ -56,6 +56,12 @@ export const setMark = (e) => {
   return name ? `<abbr class="mark" title="${name}" aria-label="${name}">${name[0]}</abbr>` : "";
 };
 
+/** Esborra amb opció de desfer, en lloc de preguntar abans. */
+export function removeWithUndo(col, id, text) {
+  store.remove(col, id);
+  toast(text, () => store.restore(col, id));
+}
+
 /** Marca una tasca com a feta o la reobre. Les que es repeteixen passen a la propera data. */
 export function toggleTask(t) {
   if (t.completedAt) { store.save("tasks", { id: t.id, completedAt: undefined }); return; }
@@ -64,11 +70,13 @@ export function toggleTask(t) {
     const limit = t.dueDate > today() ? t.dueDate : today();
     let d = t.dueDate;
     do { d = addDays(d, step); } while (d <= limit);
+    const before = t.dueDate, when = relDate(d);
     store.save("tasks", { id: t.id, dueDate: d });
-    toast(`Feta. Torna ${d === addDays(today(), 1) ? "demà" : "el " + d}`);
+    toast(`Feta. Torna ${/^\d/.test(when) ? "el " : ""}${when}`, () => store.save("tasks", { id: t.id, dueDate: before }));
     return;
   }
   store.save("tasks", { id: t.id, completedAt: store.nowIso() });
+  toast("Tasca feta", () => store.save("tasks", { id: t.id, completedAt: undefined }));
 }
 
 /* ---------- Tasca ---------- */
@@ -78,8 +86,8 @@ export function taskForm(t, defaults = {}) {
   openForm({
     title: t ? "Edita la tasca" : "Nova tasca",
     html: `
-      <label class="f">Títol<input name="title" value="${esc(v.title || "")}" required></label>
-      <label class="f">Detalls<textarea name="details" style="min-height:70px">${esc(v.details || "")}</textarea></label>
+      <label class="f">Títol (obligatori)<input name="title" value="${esc(v.title || "")}" required></label>
+      <label class="f">Detalls<textarea name="details" class="short">${esc(v.details || "")}</textarea></label>
       <div class="row">
         <label class="f">Data<input type="date" name="dueDate" value="${esc(v.dueDate || "")}"></label>
         <label class="f">Hora<input type="time" name="dueTime" value="${esc(v.dueTime || "")}"></label>
@@ -88,14 +96,14 @@ export function taskForm(t, defaults = {}) {
         <label class="f">Repetició<select name="repeat">${opts(REPEATS, v.repeat || "NONE")}</select></label>
         <label class="f">Avís<select name="remind">${opts(REMINDS, v.remindMinutesBefore)}</select></label>
       </div>`,
-    onDelete: t ? () => store.remove("tasks", t.id) : null,
+    onDelete: t ? () => removeWithUndo("tasks", t.id, "Tasca esborrada") : null,
     onSubmit(form) {
       const f = formData(form);
       const title = f.title.trim();
-      if (!title) return "La tasca necessita un títol.";
-      if (f.dueTime && !f.dueDate) return "Una hora límit necessita una data.";
-      if (f.repeat !== "NONE" && !f.dueDate) return "Una repetició necessita una data.";
-      if (f.remind !== "" && !f.dueTime) return "Un avís necessita una hora límit.";
+      if (!title) return { field: "title", text: "La tasca necessita un títol." };
+      if (f.dueTime && !f.dueDate) return { field: "dueDate", text: "Una hora límit necessita una data." };
+      if (f.repeat !== "NONE" && !f.dueDate) return { field: "dueDate", text: "Una repetició necessita una data." };
+      if (f.remind !== "" && !f.dueTime) return { field: "dueTime", text: "Un avís necessita una hora límit." };
       store.save("tasks", {
         ...(t ? { id: t.id } : {}),
         title, details: f.details.trim() || undefined,
@@ -120,8 +128,8 @@ export function eventForm(e, defaults = {}) {
   const dlg = openForm({
     title: e ? "Edita l'esdeveniment" : "Nou esdeveniment",
     html: `
-      <label class="f">Títol<input name="title" value="${esc(e?.title || "")}" required></label>
-      <label class="f" style="display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" name="allDay"${allDay ? " checked" : ""}> Tot el dia</label>
+      <label class="f">Títol (obligatori)<input name="title" value="${esc(e?.title || "")}" required></label>
+      <label class="f check"><input type="checkbox" name="allDay"${allDay ? " checked" : ""}>Tot el dia</label>
       <div class="row">
         <label class="f">Inici<input type="date" name="sd" value="${sd}"></label>
         <label class="f tm">Hora d'inici<input type="time" name="st" value="${st}"></label>
@@ -131,27 +139,27 @@ export function eventForm(e, defaults = {}) {
         <label class="f tm">Hora de final<input type="time" name="et" value="${et}"></label>
       </div>
       <label class="f">Lloc<input name="location" value="${esc(e?.location || "")}"></label>
-      <label class="f">Detalls<textarea name="details" style="min-height:70px">${esc(e?.details || "")}</textarea></label>
+      <label class="f">Detalls<textarea name="details" class="short">${esc(e?.details || "")}</textarea></label>
       <div class="row">
         <label class="f">Calendari<select name="calendar">${opts([["", "Cap"], ...store.CALENDARS], e?.calendar)}</select></label>
         <label class="f">Repetició<select name="repeat">${opts(EVENT_REPEATS, e?.repeat || "NONE")}</select></label>
       </div>`,
-    onDelete: e ? () => store.remove("events", e.id) : null,
+    onDelete: e ? () => removeWithUndo("events", e.id, "Esdeveniment esborrat") : null,
     onSubmit(form) {
       const f = formData(form);
       const title = f.title.trim();
-      if (!title) return "L'esdeveniment necessita un títol.";
-      if (!f.sd) return "Posa la data d'inici.";
+      if (!title) return { field: "title", text: "L'esdeveniment necessita un títol." };
+      if (!f.sd) return { field: "sd", text: "Posa la data d'inici." };
       const all = form.elements.allDay.checked;
       const lastDay = f.ed || f.sd;
       let start, end;
       if (all) {
-        if (lastDay < f.sd) return "El final ha de ser posterior a l'inici.";
+        if (lastDay < f.sd) return { field: "ed", text: "El final ha de ser posterior a l'inici." };
         start = `${f.sd}T00:00`; end = `${addDays(lastDay, 1)}T00:00`;
       } else {
         start = `${f.sd}T${f.st || "09:00"}`;
         end = `${lastDay}T${f.et || "10:00"}`;
-        if (end <= start) return "El final ha de ser posterior a l'inici.";
+        if (end <= start) return { field: lastDay < f.sd ? "ed" : "et", text: "El final ha de ser posterior a l'inici." };
       }
       store.save("events", {
         ...(e ? { id: e.id } : {}),
@@ -182,13 +190,13 @@ export function noteForm(n, defaults = {}) {
   openForm({
     title: n ? "Edita la idea" : "Nova idea",
     html: `
-      <label class="f">Títol (opcional)<input name="title" value="${esc(v.title || "")}"></label>
-      <label class="f">Idea<textarea name="body" required style="min-height:160px">${esc(v.body || "")}</textarea></label>
-      <label class="f">Etiquetes, separades per comes<input name="tags" value="${esc((v.tags || []).join(", "))}" placeholder="app, cims, estudis"></label>`,
-    onDelete: n ? () => store.remove("notes", n.id) : null,
+      <label class="f">Títol<input name="title" value="${esc(v.title || "")}"></label>
+      <label class="f">Idea (obligatori)<textarea name="body" required>${esc(v.body || "")}</textarea></label>
+      <label class="f">Etiquetes, separades per comes<input name="tags" value="${esc((v.tags || []).join(", "))}" placeholder="app, cims, estudis" autocapitalize="none"></label>`,
+    onDelete: n ? () => removeWithUndo("notes", n.id, "Idea esborrada") : null,
     onSubmit(form) {
       const f = formData(form);
-      if (!f.body.trim()) return "Escriu el text de la idea.";
+      if (!f.body.trim()) return { field: "body", text: "Escriu el text de la idea." };
       const tags = [...new Set(f.tags.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean))];
       store.save("notes", { ...(n ? { id: n.id } : {}), title: f.title.trim() || undefined, body: f.body.trim(), tags: tags.length ? tags : undefined });
     },

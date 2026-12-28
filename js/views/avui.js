@@ -7,6 +7,8 @@ const recurs = (t) => t.repeat === "DAILY" || t.repeat === "WEEKLY";
 /** Tasques endarrerides que encara s'han de fer. */
 const overdueOn = (day) => store.list("tasks").filter((t) => !t.completedAt && t.dueDate && t.dueDate < day && !recurs(t));
 
+const brief = (s) => (s.length > 80 ? s.slice(0, 80).trimEnd() + "…" : s);
+
 function greeting() {
   const h = new Date().getHours();
   return h < 6 ? "Bona nit" : h < 13 ? "Bon dia" : h < 20 ? "Bona tarda" : "Bona nit";
@@ -31,9 +33,9 @@ export const avui = {
     const lastBody = [...store.list("body")].filter((b) => b.weightKg).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
     const notes = [...store.list("notes")].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)).slice(0, 3);
 
-    const taskRow = (t) => `<div class="item${t.completedAt ? " done" : ""}">
-      <button class="chk" role="checkbox" aria-checked="${!!t.completedAt}" aria-label="Marca com a feta" data-toggle="${t.id}"></button>
-      <div class="t" data-task="${t.id}">${esc(t.title)}<small>${esc([t.dueTime, t.dueDate < day && !recurs(t) ? relDate(t.dueDate) : ""].filter(Boolean).join(" · "))}</small></div></div>`;
+    const taskRow = (t) => `<div class="item${t.completedAt ? " done" : ""}" data-key="t-${t.id}">
+      <button class="chk" role="checkbox" aria-checked="${!!t.completedAt}" aria-label="Feta: ${esc(t.title)}" data-toggle="${t.id}"></button>
+      <button type="button" class="t" data-task="${t.id}">${esc(t.title)}${t.dueDate < day && !recurs(t) && !t.completedAt ? `<small class="late">Endarrerida · ${esc(relDate(t.dueDate))}</small>` : t.dueTime ? `<small>${esc(t.dueTime)}</small>` : ""}</button></div>`;
 
     el.innerHTML = `
       <div class="head"><div>
@@ -43,28 +45,28 @@ export const avui = {
       </div></div>
 
       <form class="bar" data-quick>
-        <input name="q" placeholder="Apunta una cosa i prem Enter…" aria-label="Captura ràpida" style="flex:1;min-width:220px">
-        <select name="kind" style="width:auto" aria-label="Tipus"><option value="task">Tasca per avui</option><option value="idea">Idea</option></select>
+        <label class="f grow">Apunta una cosa<input name="q" autocomplete="off"></label>
+        <label class="f">Desa-ho com a<select name="kind"><option value="task">Tasca per avui</option><option value="idea">Idea</option></select></label>
         <button class="btn pri" type="submit">Afegeix</button>
       </form>
 
       <div class="grid two">
-        <div class="card"><h3>Tasques</h3>
-          <div class="list">${[...overdue, ...todays].map(taskRow).join("") || '<div class="empty">Res per avui.</div>'}</div>
-        </div>
-        <div class="card"><h3>Esdeveniments</h3>
-          <div class="list">${events.map((e) => `<div class="item"><div class="t ev ${setClass(e)}" data-event="${e.id}">${setMark(e)}${esc(e.title)}<small>${e.allDay ? "Tot el dia" : esc(e.start.slice(11, 16) + "–" + e.end.slice(11, 16))}${e.location ? " · " + esc(e.location) : ""}</small></div></div>`).join("") || '<div class="empty">Cap esdeveniment.</div>'}</div>
-        </div>
-        <div class="card"><h3>Cos</h3>
-          <div class="stats" style="margin:0">
+        <section class="sect"><h2>Tasques</h2>
+          <div class="list">${[...overdue, ...todays].map(taskRow).join("") || '<p class="empty">Cap tasca per avui. Apunta-la a dalt.</p>'}</div>
+        </section>
+        <section class="sect"><h2>Esdeveniments</h2>
+          <div class="list">${events.map((e) => `<div class="item" data-key="e-${e.id}"><button type="button" class="t ev ${setClass(e)}" data-event="${e.id}">${setMark(e)}${esc(e.title)}<small>${e.allDay ? "Tot el dia" : esc(e.start.slice(11, 16) + "–" + e.end.slice(11, 16))}${e.location ? " · " + esc(e.location) : ""}</small></button></div>`).join("") || '<div class="empty"><p>Cap esdeveniment avui.</p><button type="button" class="btn sm" data-addev>+ Esdeveniment</button></div>'}</div>
+        </section>
+        <section class="sect"><h2>Cos</h2>
+          <div class="stats">
             <div class="stat"><span class="lab">Aquesta setmana</span><b>${weekW.length}<small>${weekW.length === 1 ? "sessió" : "sessions"}</small></b></div>
-            <div class="stat"><span class="lab">Pes</span><b>${lastBody ? String(lastBody.weightKg).replace(".", ",") : "–"}<small>kg</small></b></div>
+            <div class="stat"><span class="lab">Pes</span><b>${lastBody ? `${String(lastBody.weightKg).replace(".", ",")}<small>kg</small>` : "–"}</b></div>
           </div>
-          <p class="mut" style="margin:12px 0 0;font-size:14px">${lastW ? `Última sessió: ${esc(lastW.title)}, ${esc(relDate(lastW.date))}.` : "Encara no hi ha cap sessió. Les pots registrar a la pestanya Cos."}</p>
-        </div>
-        <div class="card"><h3>Idees recents</h3>
-          <div class="list">${notes.map((n) => `<div class="item"><div class="t" data-note="${n.id}">${esc(n.title || n.body.slice(0, 60))}<small>${esc(prettyDate(n.updatedAt.slice(0, 10)))}</small></div></div>`).join("") || '<div class="empty">Cap idea guardada.</div>'}</div>
-        </div>
+          <p class="hint">${lastW ? `Última sessió: ${esc(lastW.title)}, ${esc(relDate(lastW.date))}.` : "Encara no hi ha cap sessió."} <a href="#/cos">Obre Cos</a></p>
+        </section>
+        <section class="sect"><h2>Idees recents</h2>
+          <div class="list">${notes.map((n) => `<div class="item" data-key="n-${n.id}"><button type="button" class="t" data-note="${n.id}">${esc(n.title || brief(n.body))}<small>${esc(prettyDate(n.updatedAt.slice(0, 10)))}</small></button></div>`).join("") || '<div class="empty"><p>Encara no hi ha cap idea.</p><button type="button" class="btn sm" data-addnote>+ Idea</button></div>'}</div>
+        </section>
       </div>`;
 
     el.onclick = (e) => {
@@ -76,12 +78,14 @@ export const avui = {
       if (ev) return eventForm(store.get("events", ev.dataset.event));
       const nt = e.target.closest("[data-note]");
       if (nt) return noteForm(store.get("notes", nt.dataset.note));
+      if (e.target.closest("[data-addev]")) return eventForm(null, { date: day });
+      if (e.target.closest("[data-addnote]")) return noteForm();
     };
     el.querySelector("[data-quick]").onsubmit = (e) => {
       e.preventDefault();
       const f = e.target;
       const q = f.q.value.trim();
-      if (!q) return;
+      if (!q) { f.q.focus(); return; }
       f.q.value = "";
       if (f.kind.value === "idea") store.save("notes", { body: q });
       else store.save("tasks", { title: q, dueDate: day, repeat: "NONE" });

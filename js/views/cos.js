@@ -1,6 +1,7 @@
 // Cos: mapa de músculs, galeria de màquines i mesures.
 import * as store from "../store.js";
-import { esc, today, addDays, mondayOf, prettyDate, openForm, openPanel, formData, num, lineChart, barChart, diffDays } from "../util.js";
+import { esc, today, addDays, mondayOf, prettyDate, relDate, openForm, openPanel, formData, num, lineChart, barChart, diffDays, repaint } from "../util.js";
+import { removeWithUndo } from "../forms.js";
 import { MUSCLES, musclesOf, keyOf, bodyMap, machineArt } from "../muscles.js";
 
 const fmt = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
@@ -27,34 +28,36 @@ const METRICS = [
 const FIELDS = METRICS.flatMap(([label, ...vals]) => vals.map(([key, unit]) => ({ key, unit, label })));
 
 // El que hi ha triat a la pàgina es conserva quan es repinta.
-let muscle = null, reading = null, metric = "weightKg";
+let muscle = null, reading = null, metric = "weightKg", allMachines = false, allSessions = false;
+const FEW_MACHINES = 8, FEW_SESSIONS = 5;
 
 function exRow(x = {}) {
   return `<div class="ex-row">
-    <input name="ex_name" placeholder="Exercici" value="${esc(x.name || "")}" aria-label="Exercici">
-    <input name="ex_sets" inputmode="numeric" placeholder="Sèries" value="${x.sets ?? ""}" aria-label="Sèries">
-    <input name="ex_reps" inputmode="numeric" placeholder="Reps" value="${x.reps ?? ""}" aria-label="Repeticions">
-    <input name="ex_kg" inputmode="decimal" placeholder="kg" value="${x.kg ?? ""}" aria-label="Pes en kg">
-    <button type="button" class="btn ico" data-rm aria-label="Treu la fila">×</button></div>`;
+    <label class="f">Exercici<input name="ex_name" list="ex-names" value="${esc(x.name || "")}" autocomplete="off"></label>
+    <label class="f">Sèries<input name="ex_sets" inputmode="numeric" value="${x.sets ?? ""}"></label>
+    <label class="f">Reps<input name="ex_reps" inputmode="numeric" value="${x.reps ?? ""}"></label>
+    <label class="f">Kg<input name="ex_kg" inputmode="decimal" value="${x.kg ?? ""}"></label>
+    <button type="button" class="btn ico" data-rm aria-label="Treu l'exercici" title="Treu l'exercici">×</button></div>`;
 }
 
 function workoutForm(w) {
+  const known = [...new Map(store.list("workouts").flatMap((x) => x.exercises || []).map((x) => [keyOf(x.name), x.name])).values()].sort();
   openForm({
     title: w ? "Edita la sessió" : "Nova sessió",
     html: `
       <div class="row">
         <label class="f">Dia<input type="date" name="date" value="${w?.date || today()}"></label>
-        <label class="f">Durada (min)<input name="minutes" inputmode="numeric" value="${w?.minutes ?? ""}" placeholder="60"></label>
+        <label class="f">Durada (min)<input name="minutes" inputmode="numeric" value="${w?.minutes ?? ""}"></label>
       </div>
-      <label class="f">Nom de la sessió<input name="title" value="${esc(w?.title || "")}" placeholder="Pit i tríceps" required></label>
-      <div><div class="lab" style="margin-bottom:8px">Exercicis</div><div data-rows>${(w?.exercises?.length ? w.exercises : [{}]).map(exRow).join("")}</div>
+      <label class="f">Nom de la sessió (obligatori)<input name="title" value="${esc(w?.title || "")}" required></label>
+      <div role="group" aria-label="Exercicis"><div class="lab">Exercicis</div><datalist id="ex-names">${known.map((n) => `<option value="${esc(n)}">`).join("")}</datalist><div data-rows>${(w?.exercises?.length ? w.exercises : [{}]).map(exRow).join("")}</div>
         <button type="button" class="btn sm" data-add>+ Afegeix un exercici</button></div>
-      <label class="f">Notes<textarea name="note" style="min-height:60px">${esc(w?.note || "")}</textarea></label>`,
-    onDelete: w ? () => store.remove("workouts", w.id) : null,
+      <label class="f">Notes<textarea name="note" class="short">${esc(w?.note || "")}</textarea></label>`,
+    onDelete: w ? () => removeWithUndo("workouts", w.id, "Sessió esborrada") : null,
     onSubmit(form) {
       const f = formData(form);
-      if (!f.title.trim()) return "Posa un nom a la sessió.";
-      if (!f.date) return "Posa el dia.";
+      if (!f.title.trim()) return { field: "title", text: "Posa un nom a la sessió." };
+      if (!f.date) return { field: "date", text: "Posa el dia." };
       const names = [...form.querySelectorAll("[name=ex_name]")];
       const rows = [...form.querySelectorAll(".ex-row")];
       const exercises = [];
@@ -69,7 +72,10 @@ function workoutForm(w) {
     },
     onOpen(form) {
       form.addEventListener("click", (e) => {
-        if (e.target.closest("[data-add]")) form.querySelector("[data-rows]").insertAdjacentHTML("beforeend", exRow());
+        if (e.target.closest("[data-add]")) {
+          form.querySelector("[data-rows]").insertAdjacentHTML("beforeend", exRow());
+          form.querySelector(".ex-row:last-child input").focus();
+        }
         const rm = e.target.closest("[data-rm]");
         if (rm && form.querySelectorAll(".ex-row").length > 1) rm.closest(".ex-row").remove();
       });
@@ -83,23 +89,24 @@ function bodyForm(b) {
     html: `
       <div class="row">
         <label class="f">Dia<input type="date" name="date" value="${b?.date || today()}"></label>
-        <label class="f">Pes (kg)<input name="w" inputmode="decimal" value="${b?.weightKg ?? ""}" placeholder="68,5"></label>
+        <label class="f">Pes (kg)<input name="w" inputmode="decimal" value="${b?.weightKg ?? ""}"></label>
         <label class="f">Cintura (cm)<input name="c" inputmode="decimal" value="${b?.waistCm ?? ""}"></label>
       </div>
       <details class="more"${FIELDS.some((f) => store.BODY_METRICS.includes(f.key) && b?.[f.key]) ? " open" : ""}><summary>Dades de la bàscula</summary><div class="row">
         ${FIELDS.filter((f) => store.BODY_METRICS.includes(f.key)).map((f) => `<label class="f">${f.label}${f.unit ? ` (${f.unit})` : ""}<input name="${f.key}" inputmode="decimal" value="${b?.[f.key] ?? ""}"></label>`).join("")}
       </div></details>
       <label class="f">Nota<input name="note" value="${esc(b?.note || "")}"></label>`,
-    onDelete: b ? () => store.remove("body", b.id) : null,
+    onDelete: b ? () => removeWithUndo("body", b.id, "Mesures esborrades") : null,
     onSubmit(form) {
       const f = formData(form);
       const w = num(f.w), c = num(f.c);
-      if (!f.date) return "Posa el dia.";
+      if (!f.date) return { field: "date", text: "Posa el dia." };
       const extra = Object.fromEntries(store.BODY_METRICS.map((k) => [k, num(f[k])]));
-      if ([w, c, ...Object.values(extra)].every((v) => v === undefined)) return "Escriu almenys una mesura.";
+      if ([w, c, ...Object.values(extra)].every((v) => v === undefined)) return { field: "w", text: "Escriu almenys una mesura." };
       const bad = FIELDS.find(({ key, unit }) => extra[key] !== undefined && (extra[key] <= 0 || (unit === "%" && extra[key] > 100)));
-      if (bad) return `Revisa «${bad.label}»: sembla fora de rang.`;
-      if ((w !== undefined && (w < 20 || w > 400)) || (c !== undefined && (c < 20 || c > 300))) return "Revisa els valors: semblen fora de rang.";
+      if (bad) return { field: bad.key, text: bad.unit === "%" ? "Ha de ser més gran que 0 i com a màxim 100." : "Ha de ser més gran que 0." };
+      if (w !== undefined && (w < 20 || w > 400)) return { field: "w", text: "Escriu un pes entre 20 i 400 kg." };
+      if (c !== undefined && (c < 20 || c > 300)) return { field: "c", text: "Escriu una mida entre 20 i 300 cm." };
       store.save("body", { ...(b ? { id: b.id } : {}), date: f.date, weightKg: w, waistCm: c, ...extra, note: f.note.trim() || undefined });
     },
   });
@@ -143,8 +150,8 @@ function machinePanel(m) {
   const points = [...byDay].map(([x, y]) => ({ x, y })).sort((a, b) => (a.x < b.x ? -1 : 1));
   openPanel({
     title: m.name,
-    html: `${m.main.length ? `<p class="mut" style="margin:0">${esc(names(m.main))}${m.sec.length ? ` · també ${esc(names(m.sec).toLowerCase())}` : ""}</p>` : ""}
-      ${points.length > 1 ? lineChart(points, { unit: "kg" }) : ""}
+    html: `${m.main.length ? `<p class="mut">${esc(names(m.main))}${m.sec.length ? ` · també ${esc(names(m.sec).toLowerCase())}` : ""}</p>` : ""}
+      ${points.length > 1 ? lineChart(points, { unit: "kg", label: m.name }) : ""}
       <div class="list">${m.log.map((x) => `<button type="button" class="line" data-w="${x.workout}"><span>${load(x)}${x.sets ? ` · ${x.sets} ${x.sets === 1 ? "sèrie" : "sèries"}` : ""}</span><small>${esc(prettyDate(x.date, true))}${x === m.best ? " · rècord" : ""}</small></button>`).join("")}</div>`,
     onClick(e, close) {
       const w = e.target.closest("[data-w]");
@@ -163,8 +170,9 @@ function muscleSection(list) {
   }
   const it = info[muscle];
   const top = it.main[0];
+  const ago = it.last ? diffDays(it.last, today()) : 0;
   const rows = [...it.main.map((m) => [m, "Principal"]), ...it.sec.map((m) => [m, "Secundari"])];
-  return `<section class="card muscles"><h2>Músculs</h2>
+  return `<section class="sect muscles"><h2>Músculs</h2>
     <div class="mapcol">${bodyMap((id) => info[id].level, muscle)}
       <div class="legend">${LEVELS.map((l, i) => `<span><i class="s${i}"></i>${l}</span>`).reverse().join("")}</div></div>
     <div class="infocol">
@@ -172,7 +180,7 @@ function muscleSection(list) {
       <h3>${MUSCLES[muscle]}</h3>
       ${rows.length ? `<div class="facts">
           <div><span class="lab">Màxim</span><b>${top?.best.kg ? fmt(top.best.kg) + "<small>kg</small>" : "–"}</b><small>${top?.best.kg ? esc(top.name) : "Cap exercici principal amb pes"}</small></div>
-          <div><span class="lab">Últim cop</span><b>${diffDays(it.last, today()) > 0 ? diffDays(it.last, today()) + "<small>dies</small>" : "Avui"}</b><small>${esc(prettyDate(it.last, true))}</small></div>
+          <div><span class="lab">Últim cop</span><b>${ago > 1 ? `${ago}<small>dies</small>` : ago === 1 ? "Ahir" : "Avui"}</b><small>${esc(prettyDate(it.last, true))}</small></div>
           <div><span class="lab">En 30 dies</span><b>${it.recent}</b><small>${it.recent === 1 ? "sessió" : "sessions"}</small></div>
         </div>
         <div class="list">${rows.map(([m, role]) => `<button type="button" class="line" data-x="${esc(m.key)}"><span>${esc(m.name)}<small>${role}</small></span><span>${load(m.best)}<small>${daysAgo(m.log[0].date)}</small></span></button>`).join("")}</div>`
@@ -181,19 +189,21 @@ function muscleSection(list) {
 }
 
 function gallery(list) {
-  return `<section class="sec"><h2>Màquines</h2>${list.length ? `<div class="gallery">${list.map((m) => `
-    <button type="button" class="card machine" data-x="${esc(m.key)}">${machineArt(m.art)}
+  const day = today();
+  const shown = allMachines ? list : list.slice(0, FEW_MACHINES);
+  return `<section class="sect"><h2>Màquines</h2>${list.length ? `<div class="gallery">${shown.map((m) => `
+    <button type="button" class="card machine" data-x="${esc(m.key)}" data-key="${esc(m.key)}">${machineArt(m.art)}
       <span class="name">${esc(m.name)}</span>
       <span class="max">${m.best.kg ? `${fmt(m.best.kg)}<small>kg${m.best.reps ? " × " + m.best.reps : ""}</small>` : m.best.reps ? `${m.best.reps}<small>reps</small>` : "–"}</span>
-      <span class="meta">Rècord del ${esc(prettyDate(m.best.date, true))}</span>
+      <span class="meta">Rècord del ${esc(prettyDate(m.best.date, m.best.date.slice(0, 4) !== day.slice(0, 4)))}</span>
       <span class="meta">${m.main.length ? esc(m.main.map((id) => MUSCLES[id]).join(", ")) : "Múscul sense assignar"}</span>
-    </button>`).join("")}</div>` : '<div class="card empty">Quan registris exercicis en una sessió, aquí hi sortirà cada màquina.</div>'}</section>`;
+    </button>`).join("")}</div>${list.length > FEW_MACHINES ? `<button type="button" class="btn sm after" data-all="machines" aria-expanded="${allMachines}">${allMachines ? "Mostra'n menys" : `Mostra les ${list.length} màquines`}</button>` : ""}` : '<p class="empty">Quan registris exercicis en una sessió, aquí hi sortirà cada màquina.</p>'}</section>`;
 }
 
 /* ---------- Mesures ---------- */
 
-function measures(body) {
-  if (!body.length) return '<section class="sec"><h2>Mesures</h2><div class="card empty">Registra les dades de la bàscula per veure-les aquí.</div></section>';
+function measures(body, chart) {
+  if (!body.length) return '<section class="sect"><h2>Mesures</h2><p class="empty">Registra el pes o les dades de la bàscula per veure-les aquí.</p></section>';
   const b = body.find((x) => x.id === reading) || body[0];
   const older = body.slice(body.indexOf(b) + 1);
   const tiles = METRICS.map(([label, ...vals]) => {
@@ -205,11 +215,23 @@ function measures(body) {
     const notes = [second && withUnit(b[second[0]], second[1]), prev && (d ? `${d > 0 ? "+" : "−"}${fmt2(Math.abs(d))} des del ${prettyDate(prev.date)}` : `igual que el ${prettyDate(prev.date)}`)].filter(Boolean);
     return `<button type="button" class="stat${key === metric ? " on" : ""}" aria-pressed="${key === metric}" data-k="${key}"><span class="lab">${label}</span><b>${fmt2(b[key])}${unit ? `<small>${unit}</small>` : ""}</b>${notes.map((n) => `<small>${n}</small>`).join("")}</button>`;
   }).join("");
-  return `<section class="sec"><div class="sechead"><h2>Mesures</h2>
+  return `<section class="sect"><div class="sechead"><h2>Mesures</h2>
       <select data-day aria-label="Dia de les mesures">${body.map((x) => `<option value="${esc(x.id)}"${x === b ? " selected" : ""}>${esc(prettyDate(x.date, true))}</option>`).join("")}</select>
       <button type="button" class="btn sm" data-b="${esc(b.id)}">Edita</button></div>
+    ${chart}
     <div class="stats">${tiles}</div>
-    <p class="mut hint">Són dades de tot el cos: la bàscula no les separa per múscul. Toca'n una per veure'n l'evolució.${b.note ? `<br>Nota: ${esc(b.note)}` : ""}</p></section>`;
+    <p class="mut hint">Tria una mesura per veure'n l'evolució a la gràfica. Són dades de tot el cos: la bàscula no les separa per múscul.${b.note ? `<br>Nota: ${esc(b.note)}` : ""}</p></section>`;
+}
+
+/* ---------- Sessions ---------- */
+
+function sessions(workouts, bars) {
+  const shown = allSessions ? workouts : workouts.slice(0, FEW_SESSIONS);
+  return `<section class="sect"><h2>Sessions</h2>${workouts.length ? `<div class="grid two">
+      <div><h3>Per setmana</h3>${barChart(bars, { label: "Sessions per setmana" })}</div>
+      <div><h3>Últimes</h3><div class="list">${shown.map((w) => `<button type="button" class="line" data-w="${esc(w.id)}" data-key="w-${esc(w.id)}"><span>${esc(w.title)}<small>${[w.minutes && `${w.minutes} min`, w.exercises?.length && `${w.exercises.length} ${w.exercises.length === 1 ? "exercici" : "exercicis"}`].filter(Boolean).join(" · ")}</small></span><small>${esc(relDate(w.date))}</small></button>`).join("")}</div>
+      ${workouts.length > FEW_SESSIONS ? `<button type="button" class="btn sm after" data-all="sessions" aria-expanded="${allSessions}">${allSessions ? "Mostra'n menys" : `Mostra les ${workouts.length} sessions`}</button>` : ""}</div>
+    </div>` : '<p class="empty">Encara no hi ha cap sessió. Registra la primera amb «Nova sessió».</p>'}</section>`;
 }
 
 export const cos = {
@@ -242,23 +264,19 @@ export const cos = {
 
     el.innerHTML = `
       <div class="head"><div><div class="lab">Entrenament i mesures</div><h1>Cos<em>.</em></h1><p>Els teus músculs, les màquines i les mesures.</p></div>
-        <div class="bar" style="margin:0"><button class="btn" data-body>Registra mesures</button><button class="btn pri" data-new>+ Nova sessió</button></div></div>
+        <div class="bar"><button class="btn" data-body>Registra mesures</button><button class="btn pri" data-new>+ Nova sessió</button></div></div>
 
       <div class="stats">
-        <div class="stat"><span class="lab">Sessions aquesta setmana</span><b>${thisWeek.length}</b></div>
-        <div class="stat"><span class="lab">Minuts aquesta setmana</span><b>${minutes}<small>min</small></b></div>
-        <div class="stat"><span class="lab">Pes actual</span><b>${lastW ? fmt(lastW.weightKg) : "–"}<small>kg</small></b></div>
-        <div class="stat"><span class="lab">Canvi en 30 dies</span><b>${delta === null ? "–" : (delta > 0 ? "+" : "") + fmt(delta)}<small>kg</small></b></div>
+        <div class="stat"><span class="lab">Sessions</span><b>${thisWeek.length}</b><small>aquesta setmana</small></div>
+        <div class="stat"><span class="lab">Temps</span><b>${minutes}<small>min</small></b><small>aquesta setmana</small></div>
+        <div class="stat"><span class="lab">Pes</span><b>${lastW ? `${fmt(lastW.weightKg)}<small>kg</small>` : "–"}</b><small>${lastW ? esc(relDate(lastW.date)) : "sense registres"}</small></div>
+        <div class="stat"><span class="lab">Canvi de pes</span><b>${delta === null ? "–" : `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${fmt(Math.abs(delta))}<small>kg</small>`}</b><small>en 30 dies</small></div>
       </div>
 
       ${muscleSection(list)}
       ${gallery(list)}
-      ${measures(body)}
-
-      <div class="charts">
-        <div class="card"><h3>${shown.label}${shown.unit ? ` (${shown.unit})` : ""}</h3>${series.length ? lineChart(series, { unit: shown.unit }) : '<div class="empty">Cap registre els últims 120 dies.</div>'}</div>
-        <div class="card"><h3>Sessions per setmana</h3>${barChart(bars)}</div>
-      </div>`;
+      ${measures(body, `<div class="evo"><h3>${shown.label}${shown.unit ? ` (${shown.unit})` : ""}, últims 120 dies</h3>${series.length ? lineChart(series, { unit: shown.unit, label: shown.label, wide: true }) : '<p class="empty">Cap registre els últims 120 dies.</p>'}</div>`)}
+      ${sessions(workouts, bars)}`;
 
     el.querySelector("[data-new]").onclick = () => workoutForm();
     el.querySelector("[data-body]").onclick = () => bodyForm();
@@ -266,12 +284,17 @@ export const cos = {
     if (days) days.onchange = () => { reading = days.value; cos.render(el); el.querySelector("[data-day]").focus(); };
     el.onclick = (e) => {
       const hit = (name) => e.target.closest(`[data-${name}]`)?.dataset[name];
-      const again = (sel) => { cos.render(el); el.querySelector(sel).focus({ preventScroll: true }); };
-      const m = hit("m"), x = hit("x"), k = hit("k"), b = hit("b");
+      const again = (sel) => { repaint(el, () => cos.render(el)); el.querySelector(sel).focus({ preventScroll: true }); };
+      const m = hit("m"), x = hit("x"), k = hit("k"), b = hit("b"), w = hit("w"), more = hit("all");
       if (m) { muscle = m; again(`button[data-m="${m}"]`); }
       else if (x) machinePanel(list.find((i) => i.key === x));
       else if (k) { metric = k; again(`[data-k="${k}"]`); }
       else if (b) bodyForm(store.get("body", b));
+      else if (w) workoutForm(store.get("workouts", w));
+      else if (more) {
+        if (more === "machines") allMachines = !allMachines; else allSessions = !allSessions;
+        again(`[data-all="${more}"]`);
+      }
     };
   },
 };

@@ -1,10 +1,11 @@
 // Tasques: to-do amb data, hora, repetició i avís.
 import * as store from "../store.js";
-import { esc, today, relDate } from "../util.js";
+import { esc, today, relDate, repaint, toast } from "../util.js";
 import { taskForm, toggleTask } from "../forms.js";
 
 let filter = "pending";
 const FILTERS = [["pending", "Pendents"], ["today", "Avui"], ["soon", "Properes"], ["nodate", "Sense data"], ["done", "Fetes"], ["all", "Totes"]];
+const EMPTY = { pending: "No et queda cap tasca pendent.", today: "Cap tasca per avui.", soon: "Cap tasca amb data més endavant.", nodate: "Cap tasca sense data.", done: "Encara no has marcat cap tasca com a feta.", all: "Encara no hi ha cap tasca. Escriu-ne una a dalt." };
 
 const key = (t) => `${t.dueDate || "9999-99-99"} ${t.dueTime || "99:99"}`;
 
@@ -31,29 +32,31 @@ export const tasques = {
     const counts = Object.fromEntries(FILTERS.map(([f]) => [f, pick(all, f, day).length]));
 
     el.innerHTML = `
-      <div class="head"><div><div class="lab">${counts.pending} pendents</div><h1>Tasques<em>.</em></h1><p>Una llista, sense soroll.</p></div>
+      <div class="head"><div><div class="lab">${counts.pending} ${counts.pending === 1 ? "pendent" : "pendents"}</div><h1>Tasques<em>.</em></h1><p>Una llista, sense soroll.</p></div>
         <button class="btn pri" data-new>+ Nova tasca</button></div>
-      <form class="bar" data-quick><input name="q" placeholder="Nova tasca i Enter…" aria-label="Nova tasca" style="flex:1;min-width:220px"></form>
-      <div class="chips" style="margin-bottom:14px">${FILTERS.map(([f, l]) => `<button class="chip${f === filter ? " on" : ""}" data-f="${f}">${l} · ${counts[f]}</button>`).join("")}</div>
-      <div class="card"><div class="list">${shown.map((t) => {
+      <form class="bar" data-quick><label class="f grow">Tasca ràpida, sense data<input name="q" autocomplete="off"></label><button class="btn" type="submit">Afegeix</button></form>
+      <div class="chips filters" role="group" aria-label="Quines tasques es mostren">${FILTERS.map(([f, l]) => `<button type="button" class="chip${f === filter ? " on" : ""}" aria-pressed="${f === filter}" data-f="${f}">${l} · ${counts[f]}</button>`).join("")}</div>
+      <div class="list ruled">${shown.map((t) => {
         const late = t.dueDate && t.dueDate < day && !t.completedAt && t.repeat !== "DAILY" && t.repeat !== "WEEKLY";
         const rep = t.repeat === "DAILY" ? "cada dia" : t.repeat === "WEEKLY" ? "cada setmana" : "";
-        return `<div class="item${t.completedAt ? " done" : ""}">
-          <button class="chk" role="checkbox" aria-checked="${!!t.completedAt}" aria-label="Marca com a feta" data-toggle="${t.id}"></button>
-          <div class="t" data-id="${t.id}">${esc(t.title)}${t.details ? `<small>${esc(t.details.split("\n")[0])}</small>` : ""}</div>
-          <div class="chips">${rep ? `<span class="chip">↻ ${rep}</span>` : ""}${t.dueDate ? `<span class="chip${late ? " late" : ""}">${esc(relDate(t.dueDate))}${t.dueTime ? " " + esc(t.dueTime) : ""}</span>` : ""}</div></div>`;
-      }).join("") || '<div class="empty">No hi ha res en aquesta llista.</div>'}</div></div>`;
+        return `<div class="item${t.completedAt ? " done" : ""}" data-key="${t.id}">
+          <button class="chk" role="checkbox" aria-checked="${!!t.completedAt}" aria-label="Feta: ${esc(t.title)}" data-toggle="${t.id}"></button>
+          <button type="button" class="t" data-id="${t.id}">${esc(t.title)}${t.details ? `<small>${esc(t.details.split("\n")[0])}</small>` : ""}</button>
+          <div class="meta">${rep ? `<span class="chip">↻ ${rep}</span>` : ""}${t.dueDate ? `<span class="chip${late ? " late" : ""}">${late ? "Endarrerida · " : ""}${esc(relDate(t.dueDate))}${t.dueTime ? " " + esc(t.dueTime) : ""}</span>` : ""}</div></div>`;
+      }).join("") || `<p class="empty">${EMPTY[filter]}</p>`}</div>`;
 
     el.querySelector("[data-new]").onclick = () => taskForm();
     el.querySelector("[data-quick]").onsubmit = (e) => {
       e.preventDefault();
       const q = e.target.q.value.trim();
+      if (!q) { e.target.q.focus(); return; }
       e.target.q.value = "";
-      if (q) store.save("tasks", { title: q, repeat: "NONE" });
+      store.save("tasks", { title: q, repeat: "NONE" });
+      toast("Tasca afegida");
     };
     el.onclick = (e) => {
       const f = e.target.closest("[data-f]");
-      if (f) { filter = f.dataset.f; return tasques.render(el); }
+      if (f) { filter = f.dataset.f; repaint(el, () => tasques.render(el)); el.querySelector(`[data-f="${filter}"]`).focus({ preventScroll: true }); return; }
       const tg = e.target.closest("[data-toggle]");
       if (tg) { const t = store.get("tasks", tg.dataset.toggle); if (t) toggleTask(t); return; }
       const t = e.target.closest("[data-id]");
