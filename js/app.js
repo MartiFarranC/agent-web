@@ -134,11 +134,13 @@ store.load();
 store.onChange(schedule);
 store.onFailure(() => { cannotSave = true; renderStatus(cloud.getStatus()); });
 window.addEventListener("hashchange", render);
-// Les gràfiques depenen de l'amplada. Al mòbil, el teclat només canvia l'alçada i no ha de repintar res.
-let width = innerWidth, resizing;
+// Les gràfiques depenen de l'amplada, i el calendari també de l'alçada. Al mòbil, el teclat només canvia l'alçada i no ha de repintar res.
+let resizing;
+const fit = () => (innerWidth > 860 ? `${innerWidth}×${innerHeight}` : `${innerWidth}`);
+let size = fit();
 window.addEventListener("resize", () => {
-  if (innerWidth === width) return;
-  width = innerWidth;
+  if (fit() === size) return;
+  size = fit();
   clearTimeout(resizing); resizing = setTimeout(schedule, 150);
 });
 render();

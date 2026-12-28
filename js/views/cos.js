@@ -262,7 +262,7 @@ export const cos = {
     }
 
     el.innerHTML = `
-      <div class="head"><div><div class="lab">Entrenament i mesures</div><h1>Cos<em>.</em></h1><p>Els teus músculs, les màquines i les mesures.</p></div>
+      <div class="head"><div><div class="lab">Entrenament i mesures</div><h1>Cos<em>.</em></h1><p class="tag">Els teus músculs, les màquines i les mesures.</p></div>
         <div class="bar"><button class="btn" data-body>Registra mesures</button><button class="btn pri" data-new>+ Nova sessió</button></div></div>
 
       <div class="stats">
@@ -274,7 +274,7 @@ export const cos = {
 
       ${muscleSection(list)}
       ${gallery(list)}
-      ${measures(body, `<div class="evo"><h3>${shown.label}${shown.unit ? ` (${shown.unit})` : ""}, últims 120 dies</h3>${series.length ? lineChart(series, { unit: shown.unit, label: shown.label, w: innerWidth >= 1500 ? viewWidth() / 2 - 24 : viewWidth(), h: 260 }) : '<p class="empty">Cap registre els últims 120 dies.</p>'}</div>`)}
+      ${measures(body, `<div class="evo"><h3>${shown.label}${shown.unit ? ` (${shown.unit})` : ""}, últims 120 dies</h3>${series.length ? lineChart(series, { unit: shown.unit, label: shown.label, w: innerWidth >= 1200 ? viewWidth() / 2 - 24 : viewWidth(), h: 240 }) : '<p class="empty">Cap registre els últims 120 dies.</p>'}</div>`)}
       ${sessions(workouts, bars)}`;
 
     el.querySelector("[data-new]").onclick = () => workoutForm();

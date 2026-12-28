@@ -43,7 +43,7 @@ export const tasques = {
     };
 
     el.innerHTML = `
-      <div class="head"><div><div class="lab">${counts.pending} ${counts.pending === 1 ? "pendent" : "pendents"}</div><h1>Tasques<em>.</em></h1><p>Una llista, sense soroll.</p></div>
+      <div class="head"><div><div class="lab">${counts.pending} ${counts.pending === 1 ? "pendent" : "pendents"}</div><h1>Tasques<em>.</em></h1><p class="tag">Una llista, sense soroll.</p></div>
         <button class="btn pri" data-new>+ Nova tasca</button></div>
       <form class="bar" data-quick><label class="f grow">Tasca ràpida, sense data<input name="q" autocomplete="off"></label><button class="btn" type="submit">Afegeix</button></form>
       <div class="chips filters" role="group" aria-label="Quines tasques es mostren">${FILTERS.map(([f, l]) => `<button type="button" class="chip${f === filter ? " on" : ""}" aria-pressed="${f === filter}" data-f="${f}">${l} · ${counts[f]}</button>`).join("")}</div>

@@ -5,12 +5,14 @@ import * as store from "../store.js";
 import { $, $$, esc, today, ymd, addDays, diffDays, mondayOf, parseYmd, MONTHS, DOW, DAYS, cap, still, move as animate } from "../util.js";
 import { eventsOn, tasksOn, eventForm, taskForm, toggleTask, repeatLabel, setClass, setMark } from "../forms.js";
 
-const LANES = 3;
+// Files d'esdeveniments per setmana. A l'ordinador depèn de l'alçada de la finestra (fitWeeks).
+let LANES = 3;
 
 const monthOf = (day) => { const d = parseYmd(day); return { y: d.getFullYear(), m: d.getMonth() }; };
 let cur = monthOf(today());
-/** Dia obert, o null. */
-let sel = today();
+/** Dia obert, o null. A l'ordinador comença tancat perquè el mes hi càpiga sencer. */
+const desktop = () => innerWidth > 860;
+let sel = desktop() ? null : today();
 // Conjunts amagats amb la llegenda.
 const hidden = new Set();
 const shown = (e) => !hidden.has(e.calendar);
@@ -46,8 +48,20 @@ function ribbons(days, events, tasks) {
     if (kind === "tk") return `<span class="rib tk${item.completedAt ? " done" : ""}" ${at}>${esc(item.title)}</span>`;
     const time = !item.allDay && r.from === r.to ? `<time>${esc(item.start.slice(11, 16))}</time>` : "";
     return `<span class="rib ${setClass(item)}" ${at}>${setMark(item)}${time}${esc(item.title)}</span>`;
-  }).join("") + more.map((n, i) => (n ? `<span class="rib-more" style="grid-column:${i + 1};grid-row:${LANES + 2}">+${n}</span>` : "")).join("");
+  }).join("") + more.map((n, i) => (n ? `<span class="rib-more" style="grid-column:${i + 1};grid-row:${desktop() ? 1 : LANES + 2}">+${n}</span>` : "")).join("");
   return { html, lanes: Math.min(LANES, Math.max(1, lanes.length)) };
+}
+
+/** Reparteix l'alçada lliure de la finestra entre les setmanes. Retorna l'alçada de cada una, o null al mòbil. */
+function fitWeeks(box, count) {
+  if (!desktop()) { LANES = 3; return null; }
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const top = box.getBoundingClientRect().top + scrollY;
+  const bottom = parseFloat(getComputedStyle(box.closest(".main")).paddingBottom);
+  const free = Math.floor((innerHeight - top - bottom) / count);
+  const day = 2.375 * rem + 6, lane = 1.5 * rem + 3;
+  LANES = Math.min(4, Math.max(1, Math.floor((free - day) / lane)));
+  return Math.max(free, Math.ceil(day + LANES * lane));
 }
 
 function weekHtml(days, t) {
@@ -225,12 +239,13 @@ export const calendari = {
     const start = mondayOf(ymd(new Date(cur.y, cur.m, 1)));
     const last = ymd(new Date(cur.y, cur.m + 1, 0));
     const t = today();
-    const weeks = [];
-    for (let d = start; d <= last; d = addDays(d, 7)) weeks.push(weekHtml([0, 1, 2, 3, 4, 5, 6].map((i) => addDays(d, i)), t));
+    const mondays = [];
+    for (let d = start; d <= last; d = addDays(d, 7)) mondays.push(d);
 
     el.innerHTML = `
       <div class="cal-top">
         <div><div class="lab">Calendari ${cur.y}</div><h1 class="cal-title" aria-label="${MONTHS[cur.m]} ${cur.y}"><span>${cap(MONTHS[cur.m])}<em>.</em></span></h1></div>
+        <div class="cal-sets" role="group" aria-label="Conjunts que es mostren">${store.CALENDARS.map(([id, name]) => `<button class="set-${id}" data-set="${id}" aria-pressed="${!hidden.has(id)}"><span class="mark" aria-hidden="true">${name[0]}</span>${name}</button>`).join("")}</div>
         <div class="cal-nav">
           <button data-nav="-1" aria-label="Mes anterior" title="Mes anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M11 5l-7 7 7 7"/></svg></button>
           <button data-nav="0">Avui</button>
@@ -238,8 +253,10 @@ export const calendari = {
         </div>
       </div>
       <div class="rail" role="group" aria-label="Mesos de ${cur.y}">${MONTHS.map((m, i) => `<button data-month="${i}" aria-label="${m}"${i === cur.m ? ' aria-current="true"' : ""}>${m.slice(0, 3)}</button>`).join("")}<i style="left:${(cur.m * 100) / 12}%"></i></div>
-      <div class="cal-sets" role="group" aria-label="Conjunts que es mostren">${store.CALENDARS.map(([id, name]) => `<button class="set-${id}" data-set="${id}" aria-pressed="${!hidden.has(id)}"><span class="mark" aria-hidden="true">${name[0]}</span>${name}</button>`).join("")}</div>
-      <div class="cal"><div class="dows" aria-hidden="true">${DOW.map((d) => `<span>${d}</span>`).join("")}</div><div class="weeks">${weeks.join("")}</div></div>`;
+      <div class="cal"><div class="dows" aria-hidden="true">${DOW.map((d) => `<span>${d}</span>`).join("")}</div><div class="weeks"></div></div>`;
+    const box = $(".weeks", el), height = fitWeeks(box, mondays.length);
+    if (height) box.style.setProperty("--week", `${height}px`);
+    box.innerHTML = mondays.map((d) => weekHtml([0, 1, 2, 3, 4, 5, 6].map((i) => addDays(d, i)), t)).join("");
 
     const cal = $(".cal", el);
     swipe(el, cal);

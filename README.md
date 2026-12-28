@@ -60,7 +60,7 @@ Els colors, les mides i les regles de forma són al començament de `css/style.c
 - **Formularis**: `onSubmit` retorna `{ field, text }` i l'error surt sota el camp. Tancar un formulari amb canvis demana si es descarten.
 - **Diàlegs**: el botó «Enrere» del navegador els tanca.
 - **Moviment**: els elements amb `data-key` van sols del lloc vell al nou quan es repinta (`repaint`). Si el sistema demana menys moviment, no es mou res.
-- **Amplades**: el contingut omple la pantalla fins a 2.400 px. A partir de 1.500 px hi ha més columnes, i a partir de 1.800 i 2.400 px creix la lletra. Fins a 860 px, el menú és a baix.
+- **Mides**: el contingut omple la finestra fins a 2.400 px i la lletra creix de mica en mica a partir de 1.500 px. El nombre de columnes depèn de l'amplada del contingut. A l'ordinador, el calendari reparteix l'alçada de la finestra entre les setmanes perquè el mes es vegi sencer, i el que no hi cap surt com a «+2». Fins a 860 px, el menú és a baix.
 - **Mides de lletra** en `rem`, mai per sota de 12 px. Els controls fan 44 px amb el dit.
 
 ## Base de dades

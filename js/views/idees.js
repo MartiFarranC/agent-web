@@ -19,7 +19,7 @@ export const idees = {
     const shown = notes.filter((n) => (!tag || (n.tags || []).includes(tag)) && (!q || `${n.title || ""} ${n.body} ${(n.tags || []).join(" ")}`.toLowerCase().includes(q)));
 
     el.innerHTML = `
-      <div class="head"><div><div class="lab">${notes.length} ${notes.length === 1 ? "guardada" : "guardades"}</div><h1>Idees<em>.</em></h1><p>Tot el que et passa pel cap, abans que se t'oblidi.</p></div>
+      <div class="head"><div><div class="lab">${notes.length} ${notes.length === 1 ? "guardada" : "guardades"}</div><h1>Idees<em>.</em></h1><p class="tag">Tot el que et passa pel cap, abans que se t'oblidi.</p></div>
         <button class="btn pri" data-new>+ Nova idea</button></div>
       <div class="bar">
         <label class="f search">Cerca a les idees<input type="search" value="${esc(query)}" data-q autocomplete="off"></label>
