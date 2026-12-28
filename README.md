@@ -1,1 +1,60 @@
-# agent-web
+# Agent, la web
+
+Panell personal: Avui, Idees, Cos, Calendari, Tasques i Dades. HTML, CSS i JavaScript, sense compilar. L'app d'Android viu a part, al repositori `agent`.
+
+El codi és públic. Les dades no: són a Supabase i només les pot llegir i canviar el compte propietari, després d'iniciar sessió.
+
+## Publicar-la
+
+**Settings → Pages → Deploy from a branch**, branca `main`, carpeta `/ (root)`. Cada canvi a `main` es publica sol a `https://martifarranc.github.io/agent-web/`.
+
+## Com funciona
+
+| Fitxer | Què fa |
+| --- | --- |
+| `js/config.js` | Adreça i clau pública del projecte de Supabase |
+| `js/cloud.js` | Inici de sessió i sincronització |
+| `js/store.js` | Dades en memòria, amb una còpia al navegador per obrir ràpid i sense connexió |
+| `js/views/` | Una vista per pestanya |
+| `supabase/migrations/` | Taules i regles d'accés |
+| `vendor/supabase.js` | `@supabase/supabase-js` 2.121.0, sense canvis |
+
+- Els canvis pugen de seguida. Els d'un altre aparell arriben en tornar a la pàgina o, si és oberta, en menys d'un minut.
+- Sense connexió es pot continuar treballant: els canvis queden pendents i pugen després. Si dos aparells canvien el mateix element, guanya el canvi més recent.
+- El primer cop que s'entra en un navegador s'hi copia el que hi hagi desat la web antiga (`/agent/`).
+- «Dades» exporta i importa en el format de l'app.
+
+## Base de dades
+
+El projecte de Supabase és compartit amb altres aplicacions. Les taules d'aquesta web comencen per `agent_`:
+
+| Taula | Pestanya | Camps obligatoris |
+| --- | --- | --- |
+| `agent_notes` | Idees | `body` |
+| `agent_tasks` | Tasques | `title` |
+| `agent_events` | Calendari | `title`, `starts_at`, `ends_at` |
+| `agent_workouts` | Cos, sessions | `day`, `title` |
+| `agent_body` | Cos, pes i cintura | `day` |
+
+`agent_private.owner` diu quin compte hi té accés. En una instal·lació nova cal omplir-la un cop amb l'`id` de l'usuari.
+
+Per canviar-hi coses amb SQL, per exemple des d'un xat de Claude amb el connector de Supabase:
+
+```sql
+insert into agent_tasks (title, due_date, due_time) values ('Trucar al dentista', '2027-01-07', '09:30');
+insert into agent_notes (body, tags) values ('Una idea', array['app']);
+update agent_tasks set completed_at = now() where id = '…';
+update agent_tasks set deleted_at = now() where id = '…'; -- esborrar
+```
+
+`id`, `created_at` i `updated_at` es posen sols. Per llegir, filtra amb `deleted_at is null`.
+
+No posis mai en aquest repositori la clau `service_role`, cap clau `sb_secret_…` ni dades personals.
+
+## Provar-la en local
+
+`python -m http.server 8000` a l'arrel, i obre `http://localhost:8000`. Fa servir la base de dades de veritat.
+
+## Afegir una pestanya
+
+Crea un fitxer a `js/views/` amb un objecte `{ id, label, icon, badge, render(el) }` i afegeix-lo a la llista `TABS` de `js/app.js`. Si desa dades noves, cal una col·lecció a `js/store.js`, una taula a `js/cloud.js` i una migració.

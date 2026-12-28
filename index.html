@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0d0c">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src https://mjdbqbcyensvyvhzegrc.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<title>Agent</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2046%2046%22%3E%3Crect%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%2214%22%20fill%3D%22%23121413%22/%3E%3Cpath%20transform%3D%22translate%289.82%2034%29%20scale%28.021%20-.021%29%22%20fill%3D%22%23ff5a36%22%20d%3D%22M1191%20750V0H969V664L1015%20659L744%200H512L240%20657L286%20663V0H65V750H424L671%20123H586L831%20750Z%22/%3E%3Cpath%20d%3D%22M25.5%2011.5l5-5%22%20stroke%3D%22%23ff5a36%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <form class="card" novalidate>
+    <svg viewBox="0 0 46 46" aria-hidden="true"><rect width="46" height="46" rx="14" fill="#161a18"/><path transform="translate(9.82 34) scale(.021 -.021)" fill="#ff5a36" d="M1191 750V0H969V664L1015 659L744 0H512L240 657L286 663V0H65V750H424L671 123H586L831 750Z"/><path d="M25.5 11.5l5-5" stroke="#ff5a36" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>
+    <h1>Agent<em>.</em></h1>
+    <label class="f">Correu<input type="email" name="email" autocomplete="username" required></label>
+    <label class="f">Contrasenya<input type="password" name="password" autocomplete="current-password" required></label>
+    <div class="err" role="alert"></div>
+    <button class="btn pri" type="submit">Entra</button>
+  </form>
+</div>
+<div class="app" id="app" hidden>
+  <aside class="side">
+    <a class="brand" href="#/avui" aria-label="Agent, inici">
+      <svg viewBox="0 0 46 46" aria-hidden="true"><rect width="46" height="46" rx="14" fill="#161a18"/><path transform="translate(9.82 34) scale(.021 -.021)" fill="#ff5a36" d="M1191 750V0H969V664L1015 659L744 0H512L240 657L286 663V0H65V750H424L671 123H586L831 750Z"/><path d="M25.5 11.5l5-5" stroke="#ff5a36" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>
+      <span><b>Agent</b><small>el meu panell</small></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Seccions"></nav>
+    <div class="foot"><span id="sync"></span><button type="button" class="link" id="logout">Tanca la sessió</button></div>
+  </aside>
+  <main class="main"><div class="notice" id="notice" role="status" hidden></div><div id="view" tabindex="-1"></div></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">Aquesta pàgina necessita JavaScript.</p></noscript>
+<script src="vendor/supabase.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
