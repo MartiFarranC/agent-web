@@ -60,6 +60,7 @@ Els colors, les mides i les regles de forma són al començament de `css/style.c
 - **Formularis**: `onSubmit` retorna `{ field, text }` i l'error surt sota el camp. Tancar un formulari amb canvis demana si es descarten.
 - **Diàlegs**: el botó «Enrere» del navegador els tanca.
 - **Moviment**: els elements amb `data-key` van sols del lloc vell al nou quan es repinta (`repaint`). Si el sistema demana menys moviment, no es mou res.
+- **Menú**: a l'ordinador només es veuen els logos, i s'obre per sobre del contingut quan s'hi acosta el ratolí o s'hi entra amb el tabulador. En pantalles tàctils grans queda sempre obert.
 - **Mides**: a l'ordinador, cada secció fa una sola pantalla i la pàgina no baixa mai. El que no hi cap passa a la pàgina següent, amb fletxes: posa `data-fit="nom"` a la llista i crida `layout(el)` al final del render (`js/util.js`). Si la finestra és molt baixa o la lletra molt gran, torna a ser una pàgina normal. El contingut omple fins a 2.400 px i la lletra creix a partir de 1.500 px. Fins a 860 px, el menú és a baix i la pàgina baixa com sempre. Cos i Dades es divideixen en parts a totes les mides.
 - **Mides de lletra** en `rem`, mai per sota de 12 px. Els controls fan 44 px amb el dit.
 
