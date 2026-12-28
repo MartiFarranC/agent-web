@@ -68,17 +68,90 @@ export const move = (node, frames, opts = {}) => (still() || !node ? null : node
 /** Repinta i porta cada element amb data-key del lloc on era al nou. Els que no hi eren apareixen. */
 export function repaint(el, paint) {
   const spots = () => new Map($$("[data-key]", el).map((n) => [n.dataset.key, n]));
-  const before = new Map([...spots()].map(([k, n]) => [k, n.getBoundingClientRect()]));
+  const before = new Map([...spots()].map(([k, n]) => [k, n.getBoundingClientRect()]).filter(([, r]) => r.width));
   paint();
   if (still()) return;
   for (const [k, n] of spots()) {
     const old = before.get(k);
+    if (n.hidden) continue;
     if (!old) { move(n, [{ opacity: 0.4, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }]); continue; }
     const now = n.getBoundingClientRect();
+    if (!now.width) continue;
     const dx = old.left - now.left, dy = old.top - now.top;
     if (dx || dy) move(n, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }]);
   }
 }
+
+/* ---------- Una pantalla per secció ---------- */
+
+// A l'ordinador cap secció no fa baixar la pàgina: el que no hi cap passa a la pàgina següent.
+// Si la finestra és molt baixa o la lletra molt gran, torna a ser una pàgina normal.
+const rootRem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+export const isFit = () => document.documentElement.classList.contains("fit");
+export function checkFit() {
+  document.documentElement.classList.toggle("fit", innerWidth > 860 && innerHeight >= 28 * rootRem());
+}
+
+const pages = new Map();
+const ARROW = { "-1": "M21 12H4M11 5l-7 7 7 7", 1: "M3 12h17M13 5l7 7-7 7" };
+
+/**
+ * Reparteix en pàgines els elements de cada [data-fit]. S'ha de cridar al final de cada render.
+ * Amb data-trim no hi ha pàgines: només es veuen els que hi caben.
+ */
+export function layout(el) {
+  if (!isFit()) return;
+  el.classList.remove("tall");
+  for (const box of $$("[data-fit]", el)) paginate(box);
+  // Per si encara no hi cap: val més poder baixar que perdre res.
+  el.classList.toggle("tall", el.scrollHeight > el.clientHeight + 1);
+}
+
+function paginate(box) {
+  const items = [...box.children], key = box.dataset.fit;
+  if (!items.length) return;
+  const measure = () => items.map((n) => ({ top: n.offsetTop, end: n.offsetTop + n.offsetHeight }));
+  const room = () => box.clientHeight + 1;
+  const fits = () => { const all = measure(); return Math.max(...all.map((s) => s.end)) - all[0].top <= room(); };
+  if (fits()) return;
+  // Abans de fer pàgines, s'ensenya menys text de cada element (.dense).
+  box.classList.add("dense");
+  if (fits()) return;
+  let pager = null;
+  if (box.dataset.trim === undefined) {
+    pager = document.createElement("div");
+    pager.className = "pager"; pager.setAttribute("role", "group"); pager.setAttribute("aria-label", "Pàgines");
+    pager.innerHTML = [-1, 1].map((n) => `<button type="button" data-page="${key}${n}" aria-label="${n < 0 ? "Pàgina anterior" : "Pàgina següent"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ARROW[n]}"/></svg></button>`).join('<span role="status"></span>');
+    box.after(pager);
+  }
+  const spots = measure(), starts = [0];
+  spots.forEach((s, i) => {
+    const first = spots.findIndex((x) => x.top === s.top), from = starts[starts.length - 1];
+    if (s.end - spots[from].top > room() && first > from) starts.push(first);
+  });
+  const show = (n) => {
+    const at = Math.max(0, Math.min(n, starts.length - 1));
+    items.forEach((x, i) => { x.hidden = i < starts[at] || i >= (starts[at + 1] ?? items.length); });
+    if (!pager) return;
+    pages.set(key, at);
+    $("span", pager).textContent = `${at + 1} / ${starts.length}`;
+    // aria-disabled i no disabled: en arribar a l'última pàgina no s'ha de perdre el focus.
+    const [prev, next] = $$("button", pager);
+    prev.setAttribute("aria-disabled", at === 0); next.setAttribute("aria-disabled", at === starts.length - 1);
+  };
+  show(pager ? pages.get(key) || 0 : 0);
+  if (pager) $$("button", pager).forEach((b, i) => {
+    b.onclick = () => {
+      if (b.getAttribute("aria-disabled") === "true") return;
+      const dir = i ? 1 : -1;
+      show(pages.get(key) + dir);
+      items.filter((x) => !x.hidden).forEach((x, j) => move(x, [{ transform: `translateX(${dir * 32}px)`, opacity: 0.2 }, { transform: "none", opacity: 1 }], { delay: Math.min(j, 8) * 20 }));
+    };
+  });
+}
+
+/** Parts d'una secció, com pestanyes. parts = [[id, nom]] */
+export const partsHtml = (parts, on, label) => `<div class="chips filters parts" role="group" aria-label="${label}">${parts.map(([id, name]) => `<button type="button" class="chip${id === on ? " on" : ""}" aria-pressed="${id === on}" data-part="${id}">${name}</button>`).join("")}</div>`;
 
 /* ---------- Diàlegs ---------- */
 

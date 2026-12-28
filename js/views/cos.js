@@ -1,6 +1,6 @@
 // Cos: mapa de músculs, galeria de màquines i mesures.
 import * as store from "../store.js";
-import { esc, today, addDays, mondayOf, prettyDate, relDate, openForm, openPanel, formData, num, lineChart, barChart, viewWidth, diffDays, repaint } from "../util.js";
+import { esc, today, addDays, mondayOf, prettyDate, relDate, openForm, openPanel, formData, num, lineChart, barChart, viewWidth, diffDays, repaint, layout, partsHtml, isFit } from "../util.js";
 import { removeWithUndo } from "../forms.js";
 import { MUSCLES, musclesOf, keyOf, bodyMap, machineArt } from "../muscles.js";
 
@@ -28,7 +28,8 @@ const METRICS = [
 const FIELDS = METRICS.flatMap(([label, ...vals]) => vals.map(([key, unit]) => ({ key, unit, label })));
 
 // El que hi ha triat a la pàgina es conserva quan es repinta.
-let muscle = null, reading = null, metric = "weightKg", allMachines = false, allSessions = false;
+let part = "musculs", muscle = null, reading = null, metric = "weightKg", allMachines = false, allSessions = false;
+const PARTS = [["musculs", "Músculs"], ["maquines", "Màquines"], ["mesures", "Mesures"], ["sessions", "Sessions"]];
 const FEW_MACHINES = 8, FEW_SESSIONS = 5;
 
 function exRow(x = {}) {
@@ -172,7 +173,7 @@ function muscleSection(list) {
   const top = it.main[0];
   const ago = it.last ? diffDays(it.last, today()) : 0;
   const rows = [...it.main.map((m) => [m, "Principal"]), ...it.sec.map((m) => [m, "Secundari"])];
-  return `<section class="sect muscles"><h2>Músculs</h2>
+  return `<section class="sect muscles"><h2 class="sr">Músculs</h2>
     <div class="mapcol">${bodyMap((id) => info[id].level, muscle)}
       <div class="legend">${LEVELS.map((l, i) => `<span><i class="s${i}"></i>${l}</span>`).reverse().join("")}</div></div>
     <div class="infocol">
@@ -183,21 +184,21 @@ function muscleSection(list) {
           <div><span class="lab">Últim cop</span><b>${ago > 1 ? `${ago}<small>dies</small>` : ago === 1 ? "Ahir" : "Avui"}</b><small>${esc(prettyDate(it.last, true))}</small></div>
           <div><span class="lab">En 30 dies</span><b>${it.recent}</b><small>${it.recent === 1 ? "sessió" : "sessions"}</small></div>
         </div>
-        <div class="list">${rows.map(([m, role]) => `<button type="button" class="line" data-x="${esc(m.key)}"><span>${esc(m.name)}<small>${role}</small></span><span>${load(m.best)}<small>${daysAgo(m.log[0].date)}</small></span></button>`).join("")}</div>`
+        <div class="list" data-fit="cos-${muscle}">${rows.map(([m, role]) => `<button type="button" class="line" data-x="${esc(m.key)}"><span>${esc(m.name)}<small>${role}</small></span><span>${load(m.best)}<small>${daysAgo(m.log[0].date)}</small></span></button>`).join("")}</div>`
       : '<div class="empty">Encara no hi ha cap exercici registrat que treballi aquest múscul.</div>'}
     </div></section>`;
 }
 
 function gallery(list) {
   const day = today();
-  const shown = allMachines ? list : list.slice(0, FEW_MACHINES);
-  return `<section class="sect"><h2>Màquines</h2>${list.length ? `<div class="gallery">${shown.map((m) => `
+  const shown = allMachines || isFit() ? list : list.slice(0, FEW_MACHINES);
+  return `<section class="sect"><h2 class="sr">Màquines</h2>${list.length ? `<div class="gallery" data-fit="cos-maquines">${shown.map((m) => `
     <button type="button" class="card machine" data-x="${esc(m.key)}" data-key="${esc(m.key)}">${machineArt(m.art)}
       <span class="name">${esc(m.name)}</span>
       <span class="max">${m.best.kg ? `${fmt(m.best.kg)}<small>kg${m.best.reps ? " × " + m.best.reps : ""}</small>` : m.best.reps ? `${m.best.reps}<small>reps</small>` : "–"}</span>
       <span class="meta">Rècord del ${esc(prettyDate(m.best.date, m.best.date.slice(0, 4) !== day.slice(0, 4)))}</span>
       <span class="meta">${m.main.length ? esc(m.main.map((id) => MUSCLES[id]).join(", ")) : "Múscul sense assignar"}</span>
-    </button>`).join("")}</div>${list.length > FEW_MACHINES ? `<button type="button" class="btn sm after" data-all="machines" aria-expanded="${allMachines}">${allMachines ? "Mostra'n menys" : `Mostra les ${list.length} màquines`}</button>` : ""}` : '<p class="empty">Quan registris exercicis en una sessió, aquí hi sortirà cada màquina.</p>'}</section>`;
+    </button>`).join("")}</div>${!isFit() && list.length > FEW_MACHINES ? `<button type="button" class="btn sm after" data-all="machines" aria-expanded="${allMachines}">${allMachines ? "Mostra'n menys" : `Mostra les ${list.length} màquines`}</button>` : ""}` : '<p class="empty">Quan registris exercicis en una sessió, aquí hi sortirà cada màquina.</p>'}</section>`;
 }
 
 /* ---------- Mesures ---------- */
@@ -215,21 +216,21 @@ function measures(body, chart) {
     const notes = [second && withUnit(b[second[0]], second[1]), prev && (d ? `${d > 0 ? "+" : "−"}${fmt2(Math.abs(d))} des del ${prettyDate(prev.date)}` : `igual que el ${prettyDate(prev.date)}`)].filter(Boolean);
     return `<button type="button" class="stat${key === metric ? " on" : ""}" aria-pressed="${key === metric}" data-k="${key}"><span class="lab">${label}</span><b>${fmt2(b[key])}${unit ? `<small>${unit}</small>` : ""}</b>${notes.map((n) => `<small>${n}</small>`).join("")}</button>`;
   }).join("");
-  return `<section class="sect"><div class="sechead"><h2>Mesures</h2>
+  return `<section class="sect mesures"><div class="sechead"><h2>Mesures</h2>
       <select data-day aria-label="Dia de les mesures">${body.map((x) => `<option value="${esc(x.id)}"${x === b ? " selected" : ""}>${esc(prettyDate(x.date, true))}</option>`).join("")}</select>
       <button type="button" class="btn sm" data-b="${esc(b.id)}">Edita</button></div>
-    <div class="measures">${chart}<div class="stats">${tiles}</div></div>
+    <div class="measures">${chart}<div class="stats" data-fit="cos-mesures">${tiles}</div></div>
     <p class="mut hint">Tria una mesura per veure'n l'evolució a la gràfica. Són dades de tot el cos: la bàscula no les separa per múscul.${b.note ? `<br>Nota: ${esc(b.note)}` : ""}</p></section>`;
 }
 
 /* ---------- Sessions ---------- */
 
 function sessions(workouts, bars) {
-  const shown = allSessions ? workouts : workouts.slice(0, FEW_SESSIONS);
-  return `<section class="sect"><h2>Sessions</h2>${workouts.length ? `<div class="grid two">
+  const shown = allSessions || isFit() ? workouts : workouts.slice(0, FEW_SESSIONS);
+  return `<section class="sect sessions"><h2 class="sr">Sessions</h2>${workouts.length ? `<div class="grid two">
       <div><h3>Per setmana</h3>${barChart(bars, { label: "Sessions per setmana", w: viewWidth() >= 760 ? viewWidth() / 2 - 20 : viewWidth() })}</div>
-      <div><h3>Últimes</h3><div class="list">${shown.map((w) => `<button type="button" class="line" data-w="${esc(w.id)}" data-key="w-${esc(w.id)}"><span>${esc(w.title)}<small>${[w.minutes && `${w.minutes} min`, w.exercises?.length && `${w.exercises.length} ${w.exercises.length === 1 ? "exercici" : "exercicis"}`].filter(Boolean).join(" · ")}</small></span><small>${esc(relDate(w.date))}</small></button>`).join("")}</div>
-      ${workouts.length > FEW_SESSIONS ? `<button type="button" class="btn sm after" data-all="sessions" aria-expanded="${allSessions}">${allSessions ? "Mostra'n menys" : `Mostra les ${workouts.length} sessions`}</button>` : ""}</div>
+      <div><h3>Últimes</h3><div class="list" data-fit="cos-sessions">${shown.map((w) => `<button type="button" class="line" data-w="${esc(w.id)}" data-key="w-${esc(w.id)}"><span>${esc(w.title)}<small>${[w.minutes && `${w.minutes} min`, w.exercises?.length && `${w.exercises.length} ${w.exercises.length === 1 ? "exercici" : "exercicis"}`].filter(Boolean).join(" · ")}</small></span><small>${esc(relDate(w.date))}</small></button>`).join("")}</div>
+      ${!isFit() && workouts.length > FEW_SESSIONS ? `<button type="button" class="btn sm after" data-all="sessions" aria-expanded="${allSessions}">${allSessions ? "Mostra'n menys" : `Mostra les ${workouts.length} sessions`}</button>` : ""}</div>
     </div>` : '<p class="empty">Encara no hi ha cap sessió. Registra la primera amb «Nova sessió».</p>'}</section>`;
 }
 
@@ -261,21 +262,21 @@ export const cos = {
       bars.push({ label: prettyDate(s).replace(/\.$/, ""), v: workouts.filter((w) => w.date >= s && w.date <= addDays(s, 6)).length });
     }
 
+    const chart = `<div class="evo"><h3>${shown.label}${shown.unit ? ` (${shown.unit})` : ""}, últims 120 dies</h3>${series.length ? lineChart(series, { unit: shown.unit, label: shown.label, w: isFit() || innerWidth >= 1200 ? viewWidth() / 2 - 24 : viewWidth(), h: isFit() ? Math.max(180, Math.min(innerHeight - 360, viewWidth() / 3)) : 240 }) : '<p class="empty">Cap registre els últims 120 dies.</p>'}</div>`;
+
     el.innerHTML = `
       <div class="head"><div><div class="lab">Entrenament i mesures</div><h1>Cos<em>.</em></h1><p class="tag">Els teus músculs, les màquines i les mesures.</p></div>
         <div class="bar"><button class="btn" data-body>Registra mesures</button><button class="btn pri" data-new>+ Nova sessió</button></div></div>
 
-      <div class="stats">
+      ${partsHtml(PARTS, part, "Parts de Cos")}
+      ${part === "musculs" ? muscleSection(list) : part === "maquines" ? gallery(list) : part === "mesures" ? measures(body, chart) : `<div class="stats week-stats">
         <div class="stat"><span class="lab">Sessions</span><b>${thisWeek.length}</b><small>aquesta setmana</small></div>
         <div class="stat"><span class="lab">Temps</span><b>${minutes}<small>min</small></b><small>aquesta setmana</small></div>
         <div class="stat"><span class="lab">Pes</span><b>${lastW ? `${fmt(lastW.weightKg)}<small>kg</small>` : "–"}</b><small>${lastW ? esc(relDate(lastW.date)) : "sense registres"}</small></div>
         <div class="stat"><span class="lab">Canvi de pes</span><b>${delta === null ? "–" : `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${fmt(Math.abs(delta))}<small>kg</small>`}</b><small>en 30 dies</small></div>
       </div>
-
-      ${muscleSection(list)}
-      ${gallery(list)}
-      ${measures(body, `<div class="evo"><h3>${shown.label}${shown.unit ? ` (${shown.unit})` : ""}, últims 120 dies</h3>${series.length ? lineChart(series, { unit: shown.unit, label: shown.label, w: innerWidth >= 1200 ? viewWidth() / 2 - 24 : viewWidth(), h: 240 }) : '<p class="empty">Cap registre els últims 120 dies.</p>'}</div>`)}
-      ${sessions(workouts, bars)}`;
+      ${sessions(workouts, bars)}`}`;
+    layout(el);
 
     el.querySelector("[data-new]").onclick = () => workoutForm();
     el.querySelector("[data-body]").onclick = () => bodyForm();
@@ -284,8 +285,9 @@ export const cos = {
     el.onclick = (e) => {
       const hit = (name) => e.target.closest(`[data-${name}]`)?.dataset[name];
       const again = (sel) => { repaint(el, () => cos.render(el)); el.querySelector(sel).focus({ preventScroll: true }); };
-      const m = hit("m"), x = hit("x"), k = hit("k"), b = hit("b"), w = hit("w"), more = hit("all");
-      if (m) { muscle = m; again(`button[data-m="${m}"]`); }
+      const m = hit("m"), x = hit("x"), k = hit("k"), b = hit("b"), w = hit("w"), more = hit("all"), p = hit("part");
+      if (p) { part = p; again(`[data-part="${p}"]`); }
+      else if (m) { muscle = m; again(`button[data-m="${m}"]`); }
       else if (x) machinePanel(list.find((i) => i.key === x));
       else if (k) { metric = k; again(`[data-k="${k}"]`); }
       else if (b) bodyForm(store.get("body", b));

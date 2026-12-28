@@ -2,7 +2,7 @@
 // render() pinta l'estat tal com és, sense moviment. El moviment l'afegeixen les accions (paint), perquè un repintat
 // per sincronització no torni a animar res.
 import * as store from "../store.js";
-import { $, $$, esc, today, ymd, addDays, diffDays, mondayOf, parseYmd, MONTHS, DOW, DAYS, cap, still, move as animate } from "../util.js";
+import { $, $$, esc, today, ymd, addDays, diffDays, mondayOf, parseYmd, MONTHS, DOW, DAYS, cap, still, move as animate, layout, isFit } from "../util.js";
 import { eventsOn, tasksOn, eventForm, taskForm, toggleTask, repeatLabel, setClass, setMark } from "../forms.js";
 
 // Files d'esdeveniments per setmana. A l'ordinador depèn de l'alçada de la finestra (fitWeeks).
@@ -10,9 +10,10 @@ let LANES = 3;
 
 const monthOf = (day) => { const d = parseYmd(day); return { y: d.getFullYear(), m: d.getMonth() }; };
 let cur = monthOf(today());
-/** Dia obert, o null. A l'ordinador comença tancat perquè el mes hi càpiga sencer. */
-const desktop = () => innerWidth > 860;
-let sel = desktop() ? null : today();
+/** Hi ha lloc per tenir sempre un dia obert al costat del mes. */
+const wide = () => isFit() && innerWidth >= 1200;
+/** Dia obert, o null. */
+let sel = innerWidth > 860 && innerWidth < 1200 ? null : today();
 // Conjunts amagats amb la llegenda.
 const hidden = new Set();
 const shown = (e) => !hidden.has(e.calendar);
@@ -48,20 +49,20 @@ function ribbons(days, events, tasks) {
     if (kind === "tk") return `<span class="rib tk${item.completedAt ? " done" : ""}" ${at}>${esc(item.title)}</span>`;
     const time = !item.allDay && r.from === r.to ? `<time>${esc(item.start.slice(11, 16))}</time>` : "";
     return `<span class="rib ${setClass(item)}" ${at}>${setMark(item)}${time}${esc(item.title)}</span>`;
-  }).join("") + more.map((n, i) => (n ? `<span class="rib-more" style="grid-column:${i + 1};grid-row:${desktop() ? 1 : LANES + 2}">+${n}</span>` : "")).join("");
+  }).join("") + more.map((n, i) => (n ? `<span class="rib-more" style="grid-column:${i + 1};grid-row:${isFit() ? 1 : LANES + 2}">+${n}</span>` : "")).join("");
   return { html, lanes: Math.min(LANES, Math.max(1, lanes.length)) };
 }
 
 /** Reparteix l'alçada lliure de la finestra entre les setmanes. Retorna l'alçada de cada una, o null al mòbil. */
 function fitWeeks(box, count) {
-  if (!desktop()) { LANES = 3; return null; }
+  if (!isFit()) { LANES = 3; return null; }
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   const top = box.getBoundingClientRect().top + scrollY;
   const bottom = parseFloat(getComputedStyle(box.closest(".main")).paddingBottom);
   const free = Math.floor((innerHeight - top - bottom) / count);
-  const day = 2.375 * rem + 6, lane = 1.5 * rem + 3;
-  LANES = Math.min(4, Math.max(1, Math.floor((free - day) / lane)));
-  return Math.max(free, Math.ceil(day + LANES * lane));
+  const day = 2.375 * rem + 10, lane = 1.5 * rem + 3;
+  LANES = Math.min(5, Math.max(0, Math.floor((free - day) / lane)));
+  return Math.max(free, Math.ceil(day));
 }
 
 function weekHtml(days, t) {
@@ -72,7 +73,7 @@ function weekHtml(days, t) {
     return `<button class="day ${cls}" style="grid-column:${i + 1}" data-day="${d}" aria-expanded="${d === sel}"${d === t ? ' aria-current="date"' : ""} aria-label="${DAYS[dt.getDay()]} ${dt.getDate()} de ${MONTHS[dt.getMonth()]}${n ? `, ${n} ${n === 1 ? "cosa" : "coses"}` : ""}">${d === sel ? '<i class="cursor"></i>' : ""}<span class="d">${dt.getDate()}</span></button>`;
   }).join("");
   const { html, lanes } = ribbons(days, events, tasks);
-  return `<div class="week" style="--lanes:${lanes}" data-week="${days[0]}">${cells}${html}</div>${days.includes(sel) ? panelHtml(sel) : ""}`;
+  return `<div class="week${lanes ? "" : " bare"}" style="--lanes:${lanes}" data-week="${days[0]}">${cells}${html}</div>${!isFit() && days.includes(sel) ? panelHtml(sel) : ""}`;
 }
 
 function when(day) {
@@ -88,7 +89,7 @@ function panelHtml(day) {
   const away = all.length - events.length;
   return `<section class="open" aria-label="${DAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}">
     <div class="open-day"><b>${d.getDate()}</b><span>${cap(DAYS[d.getDay()])}<small>${when(day)}</small></span></div>
-    <div class="open-list">
+    <div class="open-list" data-fit="dia-${day}">
       ${events.map((e) => `<button class="thing ${setClass(e)}" data-ev="${e.id}"><span class="when">${e.allDay ? "tot el dia" : esc(e.start.slice(11, 16))}</span><span class="what">${setMark(e)}${esc(e.title)}<small>${esc([e.location, repeatLabel(e)].filter(Boolean).join(" · "))}</small></span></button>`).join("")}
       ${tasks.map((x) => `<div class="thing tk${x.completedAt ? " done" : ""}"><button class="chk" role="checkbox" aria-checked="${!!x.completedAt}" aria-label="Feta: ${esc(x.title)}" data-toggle="${x.id}"></button><button class="what" data-tk="${x.id}">${esc(x.title)}<small>${x.dueTime ? esc(x.dueTime) : "Tasca"}</small></button></div>`).join("")}
       ${away ? `<p>${away} ${away === 1 ? "esdeveniment amagat" : "esdeveniments amagats"} pel filtre.</p>` : !events.length && !tasks.length ? "<p>Res programat aquest dia.</p>" : ""}
@@ -160,6 +161,8 @@ function goMonth(el, target, { day = null, offset = 0 } = {}) {
   const dir = Math.sign((target.y - cur.y) * 12 + target.m - cur.m);
   if (!dir) return;
   const old = $(".weeks", el), rail = $(".rail i", el)?.getBoundingClientRect();
+  // Amb el dia al costat, en canviar de mes s'obre avui o el dia 1.
+  if (!day && wide()) { const t = today(), m = monthOf(t); day = m.y === target.y && m.m === target.m ? t : ymd(new Date(target.y, target.m, 1)); }
   cur = target; sel = day;
   calendari.render(el);
   const bar = $(".rail i", el);
@@ -182,7 +185,7 @@ function openDay(el, day, { toggle = true } = {}) {
     unfold(el, dir);
   }
   $(`.weeks [data-day="${day}"]`, el)?.focus({ preventScroll: true });
-  if (sel) $(".open", el).scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
+  if (sel && !isFit()) $(".open", el).scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
 }
 
 async function toggleSet(el, set) {
@@ -253,10 +256,11 @@ export const calendari = {
         </div>
       </div>
       <div class="rail" role="group" aria-label="Mesos de ${cur.y}">${MONTHS.map((m, i) => `<button data-month="${i}" aria-label="${m}"${i === cur.m ? ' aria-current="true"' : ""}>${m.slice(0, 3)}</button>`).join("")}<i style="left:${(cur.m * 100) / 12}%"></i></div>
-      <div class="cal"><div class="dows" aria-hidden="true">${DOW.map((d) => `<span>${d}</span>`).join("")}</div><div class="weeks"></div></div>`;
+      <div class="month${isFit() && sel ? " with" : ""}"><div class="cal"><div class="dows" aria-hidden="true">${DOW.map((d) => `<span>${d}</span>`).join("")}</div><div class="weeks"></div></div>${isFit() && sel ? panelHtml(sel) : ""}</div>`;
     const box = $(".weeks", el), height = fitWeeks(box, mondays.length);
     if (height) box.style.setProperty("--week", `${height}px`);
     box.innerHTML = mondays.map((d) => weekHtml([0, 1, 2, 3, 4, 5, 6].map((i) => addDays(d, i)), t)).join("");
+    layout(el);
 
     const cal = $(".cal", el);
     swipe(el, cal);

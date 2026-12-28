@@ -1,6 +1,6 @@
 // Avui: resum del dia i captura ràpida.
 import * as store from "../store.js";
-import { esc, today, addDays, mondayOf, prettyDate, relDate, DAYS, MONTHS, parseYmd, cap, toast } from "../util.js";
+import { esc, today, addDays, mondayOf, prettyDate, relDate, DAYS, MONTHS, parseYmd, cap, toast, layout } from "../util.js";
 import { tasksOn, eventsOn, toggleTask, taskForm, eventForm, noteForm, setClass, setMark } from "../forms.js";
 
 const recurs = (t) => t.repeat === "DAILY" || t.repeat === "WEEKLY";
@@ -52,10 +52,10 @@ export const avui = {
 
       <div class="grid two today">
         <section class="sect"><h2>Tasques</h2>
-          <div class="list">${[...overdue, ...todays].map(taskRow).join("") || '<p class="empty">Cap tasca per avui. Apunta-la a dalt.</p>'}</div>
+          <div class="list" data-fit="avui-tasques">${[...overdue, ...todays].map(taskRow).join("") || '<p class="empty">Cap tasca per avui. Apunta-la a dalt.</p>'}</div>
         </section>
         <section class="sect"><h2>Esdeveniments</h2>
-          <div class="list">${events.map((e) => `<div class="item" data-key="e-${e.id}"><button type="button" class="t ev ${setClass(e)}" data-event="${e.id}">${setMark(e)}${esc(e.title)}<small>${e.allDay ? "Tot el dia" : esc(e.start.slice(11, 16) + "–" + e.end.slice(11, 16))}${e.location ? " · " + esc(e.location) : ""}</small></button></div>`).join("") || '<div class="empty"><p>Cap esdeveniment avui.</p><button type="button" class="btn sm" data-addev>+ Esdeveniment</button></div>'}</div>
+          <div class="list" data-fit="avui-esdeveniments">${events.map((e) => `<div class="item" data-key="e-${e.id}"><button type="button" class="t ev ${setClass(e)}" data-event="${e.id}">${setMark(e)}${esc(e.title)}<small>${e.allDay ? "Tot el dia" : esc(e.start.slice(11, 16) + "–" + e.end.slice(11, 16))}${e.location ? " · " + esc(e.location) : ""}</small></button></div>`).join("") || '<div class="empty"><p>Cap esdeveniment avui.</p><button type="button" class="btn sm" data-addev>+ Esdeveniment</button></div>'}</div>
         </section>
         <section class="sect"><h2>Cos</h2>
           <div class="stats">
@@ -65,9 +65,11 @@ export const avui = {
           <p class="hint">${lastW ? `Última sessió: ${esc(lastW.title)}, ${esc(relDate(lastW.date))}.` : "Encara no hi ha cap sessió."} <a href="#/cos">Obre Cos</a></p>
         </section>
         <section class="sect"><h2>Idees recents</h2>
-          <div class="list">${notes.map((n) => `<div class="item" data-key="n-${n.id}"><button type="button" class="t" data-note="${n.id}">${esc(n.title || brief(n.body))}<small>${esc(prettyDate(n.updatedAt.slice(0, 10)))}</small></button></div>`).join("") || '<div class="empty"><p>Encara no hi ha cap idea.</p><button type="button" class="btn sm" data-addnote>+ Idea</button></div>'}</div>
+          <div class="list" data-fit="avui-idees" data-trim>${notes.map((n) => `<div class="item" data-key="n-${n.id}"><button type="button" class="t" data-note="${n.id}">${esc(n.title || brief(n.body))}<small>${esc(prettyDate(n.updatedAt.slice(0, 10)))}</small></button></div>`).join("") || '<div class="empty"><p>Encara no hi ha cap idea.</p><button type="button" class="btn sm" data-addnote>+ Idea</button></div>'}</div>
         </section>
       </div>`;
+
+    layout(el);
 
     el.onclick = (e) => {
       const tg = e.target.closest("[data-toggle]");

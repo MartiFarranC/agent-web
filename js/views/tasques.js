@@ -1,6 +1,6 @@
 // Tasques: to-do amb data, hora, repetició i avís.
 import * as store from "../store.js";
-import { esc, today, relDate, repaint, toast } from "../util.js";
+import { esc, today, relDate, repaint, toast, layout } from "../util.js";
 import { taskForm, toggleTask } from "../forms.js";
 
 let filter = "pending";
@@ -48,8 +48,10 @@ export const tasques = {
       <form class="bar" data-quick><label class="f grow">Tasca ràpida, sense data<input name="q" autocomplete="off"></label><button class="btn" type="submit">Afegeix</button></form>
       <div class="chips filters" role="group" aria-label="Quines tasques es mostren">${FILTERS.map(([f, l]) => `<button type="button" class="chip${f === filter ? " on" : ""}" aria-pressed="${f === filter}" data-f="${f}">${l} · ${counts[f]}</button>`).join("")}</div>
       ${!shown.length ? `<p class="empty">${EMPTY[filter]}</p>`
-        : filter === "pending" ? `<div class="groups">${GROUPS.map(([f, l]) => [l, pick(shown, f, day)]).filter(([, items]) => items.length).map(([l, items]) => `<section class="sect"><h2>${l}</h2><div class="list">${items.map(row).join("")}</div></section>`).join("")}</div>`
-        : `<div class="list ruled">${shown.map(row).join("")}</div>`}`;
+        : filter === "pending" ? `<div class="groups">${GROUPS.map(([f, l]) => [f, l, pick(shown, f, day)]).filter(([, , items]) => items.length).map(([f, l, items]) => `<section class="sect"><h2>${l}</h2><div class="list" data-fit="tasques-${f}">${items.map(row).join("")}</div></section>`).join("")}</div>`
+        : `<div class="list ruled" data-fit="tasques-${filter}">${shown.map(row).join("")}</div>`}`;
+
+    layout(el);
 
     el.querySelector("[data-new]").onclick = () => taskForm();
     el.querySelector("[data-quick]").onsubmit = (e) => {

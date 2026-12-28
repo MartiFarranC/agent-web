@@ -1,6 +1,6 @@
 // Idees: notes amb etiquetes i cerca.
 import * as store from "../store.js";
-import { esc, prettyDate, repaint } from "../util.js";
+import { esc, prettyDate, repaint, layout } from "../util.js";
 import { noteForm } from "../forms.js";
 
 let query = "";
@@ -25,7 +25,7 @@ export const idees = {
         <label class="f search">Cerca a les idees<input type="search" value="${esc(query)}" data-q autocomplete="off"></label>
         <div class="chips" role="group" aria-label="Filtra per etiqueta">${tags.map((t) => `<button type="button" class="chip${t === tag ? " on" : ""}" aria-pressed="${t === tag}" data-tag="${esc(t)}">#${esc(t)}</button>`).join("")}</div>
       </div>
-      ${shown.length ? `<div class="notes">${shown.map((n) => `
+      ${shown.length ? `<div class="notes" data-fit="idees-${esc(tag)}-${esc(q)}">${shown.map((n) => `
         <button type="button" class="card note" data-id="${n.id}" data-key="${n.id}">
           ${n.title ? `<span class="name">${esc(n.title)}</span>` : ""}<span class="body">${esc(n.body)}</span>
           <span class="chips">${(n.tags || []).map((t) => `<span class="chip">#${esc(t)}</span>`).join("")}</span>
@@ -33,6 +33,8 @@ export const idees = {
         </button>`).join("")}</div>` : notes.length
         ? `<div class="empty"><p>Cap idea coincideix amb ${[q && `«${esc(query.trim())}»`, tag && `#${esc(tag)}`].filter(Boolean).join(" i ")}.</p><button type="button" class="btn sm" data-clear>Mostra-les totes</button></div>`
         : '<div class="empty"><p>Encara no hi ha cap idea. Desa-hi notes, llistes o enllaços i posa\'ls etiquetes per trobar-los.</p></div>'}`;
+
+    layout(el);
 
     el.querySelector("[data-new]").onclick = () => noteForm(null, tag ? { tags: [tag] } : {});
     const qi = el.querySelector("[data-q]");
