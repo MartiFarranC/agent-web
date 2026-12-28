@@ -48,6 +48,28 @@ export function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
 }
 
+/** Posa el diàleg a la pàgina i en retorna la funció per tancar-lo. */
+function mountDialog(dlg) {
+  document.body.appendChild(dlg);
+  const close = () => { dlg.close(); dlg.remove(); };
+  $("[data-cancel]", dlg).onclick = close;
+  dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
+  // Només tanca si el clic comença a fora: seleccionar text i deixar anar fora no ha de perdre el que s'ha escrit.
+  let outside = false;
+  dlg.addEventListener("pointerdown", (e) => { outside = e.target === dlg; });
+  dlg.addEventListener("click", (e) => { if (outside && e.target === dlg) close(); });
+  return close;
+}
+
+/** Diàleg només de lectura. onClick(event, close) rep els clics de dins. */
+export function openPanel({ title, html, onClick }) {
+  const dlg = document.createElement("dialog");
+  dlg.innerHTML = `<div class="panel"><h2>${esc(title)}</h2>${html}<div class="acts"><button type="button" class="btn" data-cancel>Tanca</button></div></div>`;
+  const close = mountDialog(dlg);
+  if (onClick) $(".panel", dlg).addEventListener("click", (e) => onClick(e, close));
+  dlg.showModal();
+}
+
 /** Diàleg modal amb un formulari. build(form) pinta els camps; onSubmit retorna un text d'error o res. */
 export function openForm({ title, html, submitLabel = "Desa", onDelete, onSubmit, onOpen }) {
   const dlg = document.createElement("dialog");
@@ -60,15 +82,8 @@ export function openForm({ title, html, submitLabel = "Desa", onDelete, onSubmit
       <button type="button" class="btn" data-cancel>Cancel·la</button>
       <button type="submit" class="btn pri">${esc(submitLabel)}</button>
     </div></form>`;
-  document.body.appendChild(dlg);
+  const close = mountDialog(dlg);
   const form = $("form", dlg);
-  const close = () => { dlg.close(); dlg.remove(); };
-  $("[data-cancel]", dlg).onclick = close;
-  dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
-  // Només tanca si el clic comença a fora: seleccionar text i deixar anar fora no ha de perdre el que s'ha escrit.
-  let outside = false;
-  dlg.addEventListener("pointerdown", (e) => { outside = e.target === dlg; });
-  dlg.addEventListener("click", (e) => { if (outside && e.target === dlg) close(); });
   const del = $("[data-del]", dlg);
   if (del) del.onclick = () => { if (confirm("Vols esborrar-ho?")) { onDelete(); close(); } };
   form.addEventListener("submit", (e) => {
