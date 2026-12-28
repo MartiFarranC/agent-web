@@ -29,6 +29,8 @@ El codi és públic. Les dades no: són a Supabase i només les pot llegir i can
 
 Un esdeveniment pot ser d'un conjunt, que li dona color i una inicial al costat del títol. La llegenda del Calendari els mostra o els amaga.
 
+En prémer un dia, s'obre dins de la seva setmana; si es torna a prémer, es tanca. Es canvia de mes amb les fletxes, la tira de mesos o lliscant amb el dit, i amb les fletxes del teclat es va de dia en dia. Si el sistema demana menys moviment, no hi ha animacions.
+
 | Conjunt | `calendar` | Color |
 | --- | --- | --- |
 | Festius (F) | `festius` | verd `#2fbf6b` |
