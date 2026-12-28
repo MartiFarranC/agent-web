@@ -50,7 +50,7 @@ export const avui = {
         <button class="btn pri" type="submit">Afegeix</button>
       </form>
 
-      <div class="grid two">
+      <div class="grid two today">
         <section class="sect"><h2>Tasques</h2>
           <div class="list">${[...overdue, ...todays].map(taskRow).join("") || '<p class="empty">Cap tasca per avui. Apunta-la a dalt.</p>'}</div>
         </section>

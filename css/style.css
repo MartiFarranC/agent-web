@@ -65,7 +65,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nav a .n { margin-left: auto; font: 600 .75rem "JetBrains Mono", monospace; }
 .nav a.on .n { color: var(--co); }
 .side .foot { margin-top: auto; padding: 0 8px; font-size: .75rem; color: var(--mut); display: grid; justify-items: start; }
-.main { padding: clamp(20px, 4vw, 48px); max-width: 1180px; width: 100%; }
+.main { padding: 48px clamp(20px, 4vw, 80px); width: 100%; max-width: 2400px; justify-self: center; }
 
 /* inici de sessió i sincronització */
 .login { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
@@ -187,12 +187,12 @@ button.chip.on { color: var(--ink); border-color: var(--co); }
 .chk:active { transform: scale(.9); }
 
 /* idees */
-.notes { columns: 3 260px; column-gap: 16px; }
-.note { break-inside: avoid; margin-bottom: 16px; cursor: pointer; transition: border-color .15s; display: block; width: 100%; text-align: left; }
+.notes { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.note { display: flex; flex-direction: column; cursor: pointer; transition: border-color .15s; text-align: left; }
 .note:hover { border-color: var(--co); }
 .note .name { display: block; font: 600 1rem/1.25 Unbounded, Inter, sans-serif; letter-spacing: -.02em; margin-bottom: 8px; overflow-wrap: anywhere; }
-.note .body { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden; }
-.note .lab { display: block; margin-top: 10px; }
+.note .body { margin: 0 0 12px; max-width: 70ch; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden; }
+.note .lab { margin-top: auto; padding-top: 12px; }
 
 /* conjunts d'esdeveniments: sense conjunt, color sorra */
 .set-festius { --set: var(--ok); }
@@ -230,12 +230,12 @@ button.chip.on { color: var(--ink); border-color: var(--co); }
 .week { position: relative; grid-template-rows: 3rem repeat(var(--lanes), 1.5rem) minmax(1.125rem, 1fr); row-gap: 3px; min-height: 112px; padding-bottom: 6px; border-top: 1px solid var(--ln); background: var(--bg); }
 .day { position: relative; grid-row: 1 / -1; margin-bottom: -6px; padding: 8px; border: 0; background: none; cursor: pointer; display: flex; align-items: flex-start; }
 .day:focus-visible { outline-offset: -2px; }
-.day .d { position: relative; min-width: 34px; height: 34px; display: grid; place-items: center start; font: 600 1.375rem/1 Unbounded, Inter, sans-serif; letter-spacing: -.04em; transform-origin: 0 50%; transition: transform .3s cubic-bezier(.2, .8, .2, 1), color .2s; }
+.day .d { position: relative; min-width: 2.125rem; height: 2.125rem; display: grid; place-items: center start; font: 600 1.375rem/1 Unbounded, Inter, sans-serif; letter-spacing: -.04em; transform-origin: 0 50%; transition: transform .3s cubic-bezier(.2, .8, .2, 1), color .2s; }
 .day.past .d, .day.end .d { color: var(--mut); }
 .day.out .d { color: #7d7a73; font-weight: 400; }
 .day.today .d { color: var(--co); }
-.day .cursor { position: absolute; left: 0; top: 4px; width: 50px; height: 42px; background: var(--co); }
-.day.sel .d { color: var(--onco); opacity: 1; width: 34px; place-items: center; }
+.day .cursor { position: absolute; left: 0; top: 4px; width: 3.125rem; height: 2.625rem; background: var(--co); }
+.day.sel .d { color: var(--onco); opacity: 1; width: 2.125rem; place-items: center; }
 @media (hover: hover) { .day:not(.sel):hover .d { transform: scale(1.35); color: var(--ink); opacity: 1; } }
 .rib { z-index: 1; pointer-events: none; margin-right: 4px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--set, var(--ink)); color: var(--onco); font-size: .875rem; font-weight: 600; line-height: 1.5rem; transform-origin: 0 50%; }
 .rib .mark { color: inherit; }
@@ -252,12 +252,12 @@ button.chip.on { color: var(--ink); border-color: var(--co); }
 .open-list p { margin: 12px 0; color: #55524b; }
 .open .thing { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 9px 0; border: 0; border-bottom: 1px solid rgba(11, 13, 12, .18); background: none; text-align: left; }
 .open button.thing, .open button.what { cursor: pointer; }
-.open .when { flex: none; width: 78px; font: 600 .75rem "JetBrains Mono", monospace; }
+.open .when { flex: none; width: 5rem; font: 600 .75rem "JetBrains Mono", monospace; }
 .open .what { flex: 1; padding: 0; border: 0; background: none; text-align: left; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
 .open .what .mark { margin-right: 9px; vertical-align: 2px; }
 .open button.thing:hover .what, .open button.what:hover { transform: translateX(8px); }
 .open .done .what { text-decoration: line-through; color: #55524b; }
-.open .chk { border-color: var(--bg); margin-right: 54px; }
+.open .chk { border-color: var(--bg); margin-right: calc(5rem - 24px); }
 .open-acts { display: grid; gap: 8px; align-content: start; }
 .open .btn { border-color: var(--bg); color: var(--bg); }
 .open .btn:hover { background: var(--bg); color: var(--ink); }
@@ -299,7 +299,7 @@ button.chip.on { color: var(--ink); border-color: var(--co); }
 .line { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%; min-height: 48px; padding: 12px 0; background: none; border: 0; border-bottom: 1px solid var(--ln); text-align: left; cursor: pointer; transition: border-color .15s; }
 .line > :last-child { text-align: right; }
 .line:hover { border-color: var(--co); }
-.gallery { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.gallery { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .machine { display: flex; flex-direction: column; text-align: left; cursor: pointer; transition: border-color .2s; }
 .machine:hover { border-color: var(--co); }
 .machine .name { font: 600 .875rem Unbounded, Inter, sans-serif; letter-spacing: -.02em; margin-top: 14px; overflow-wrap: anywhere; }
@@ -349,6 +349,28 @@ dialog .acts .sp { margin-right: auto; }
 #toast button { min-height: 48px; margin-right: -16px; padding: 0 16px; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 #toast button:focus-visible { outline-color: var(--bg); outline-offset: -4px; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; transition: opacity .2s, transform .25s var(--out); }
+
+/* pantalles amples: més columnes en lloc de marge buit, i la lletra un punt més gran */
+@media (min-width: 861px) and (max-width: 1099px) {
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .open { grid-template-columns: auto minmax(0, 1fr); }
+  .open-acts { grid-column: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 861px) { .head + .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.grid.places > :last-child { grid-column: 1 / -1; }
+@media (min-width: 1500px) {
+  .grid.today { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto 1fr; }
+  .today > :nth-child(-n+2) { grid-row: 1 / 3; }
+  .today > :nth-child(n+3) { grid-column: 3; }
+  .grid.places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid.places > :last-child { grid-column: 2 / -1; }
+  .groups { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 40px; }
+  .groups .sect + .sect { margin-top: 0; }
+  .list.ruled { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+  .measures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; align-items: start; }
+}
+@media (min-width: 1800px) { html { font-size: 112.5%; } :root { --side: 280px; } }
+@media (min-width: 2400px) { html { font-size: 131.25%; } :root { --side: 330px; } .gallery { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 
 /* mòbil: la barra lateral passa a barra inferior */
 @media (max-width: 860px) {

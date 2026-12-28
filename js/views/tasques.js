@@ -5,6 +5,8 @@ import { taskForm, toggleTask } from "../forms.js";
 
 let filter = "pending";
 const FILTERS = [["pending", "Pendents"], ["today", "Avui"], ["soon", "Properes"], ["nodate", "Sense data"], ["done", "Fetes"], ["all", "Totes"]];
+// Les pendents se separen per quan toquen. En pantalles amples, cada grup és una columna.
+const GROUPS = [["today", "Avui i endarrerides"], ["soon", "Properes"], ["nodate", "Sense data"]];
 const EMPTY = { pending: "No et queda cap tasca pendent.", today: "Cap tasca per avui.", soon: "Cap tasca amb data més endavant.", nodate: "Cap tasca sense data.", done: "Encara no has marcat cap tasca com a feta.", all: "Encara no hi ha cap tasca. Escriu-ne una a dalt." };
 
 const key = (t) => `${t.dueDate || "9999-99-99"} ${t.dueTime || "99:99"}`;
@@ -31,19 +33,23 @@ export const tasques = {
     const shown = pick(all, filter, day).sort((a, b) => (filter === "done" ? (a.completedAt < b.completedAt ? 1 : -1) : key(a) < key(b) ? -1 : 1));
     const counts = Object.fromEntries(FILTERS.map(([f]) => [f, pick(all, f, day).length]));
 
+    const row = (t) => {
+      const late = t.dueDate && t.dueDate < day && !t.completedAt && t.repeat !== "DAILY" && t.repeat !== "WEEKLY";
+      const rep = t.repeat === "DAILY" ? "cada dia" : t.repeat === "WEEKLY" ? "cada setmana" : "";
+      return `<div class="item${t.completedAt ? " done" : ""}" data-key="${t.id}">
+        <button class="chk" role="checkbox" aria-checked="${!!t.completedAt}" aria-label="Feta: ${esc(t.title)}" data-toggle="${t.id}"></button>
+        <button type="button" class="t" data-id="${t.id}">${esc(t.title)}${t.details ? `<small>${esc(t.details.split("\n")[0])}</small>` : ""}</button>
+        <div class="meta">${rep ? `<span class="chip">↻ ${rep}</span>` : ""}${t.dueDate ? `<span class="chip${late ? " late" : ""}">${late ? "Endarrerida · " : ""}${esc(relDate(t.dueDate))}${t.dueTime ? " " + esc(t.dueTime) : ""}</span>` : ""}</div></div>`;
+    };
+
     el.innerHTML = `
       <div class="head"><div><div class="lab">${counts.pending} ${counts.pending === 1 ? "pendent" : "pendents"}</div><h1>Tasques<em>.</em></h1><p>Una llista, sense soroll.</p></div>
         <button class="btn pri" data-new>+ Nova tasca</button></div>
       <form class="bar" data-quick><label class="f grow">Tasca ràpida, sense data<input name="q" autocomplete="off"></label><button class="btn" type="submit">Afegeix</button></form>
       <div class="chips filters" role="group" aria-label="Quines tasques es mostren">${FILTERS.map(([f, l]) => `<button type="button" class="chip${f === filter ? " on" : ""}" aria-pressed="${f === filter}" data-f="${f}">${l} · ${counts[f]}</button>`).join("")}</div>
-      <div class="list ruled">${shown.map((t) => {
-        const late = t.dueDate && t.dueDate < day && !t.completedAt && t.repeat !== "DAILY" && t.repeat !== "WEEKLY";
-        const rep = t.repeat === "DAILY" ? "cada dia" : t.repeat === "WEEKLY" ? "cada setmana" : "";
-        return `<div class="item${t.completedAt ? " done" : ""}" data-key="${t.id}">
-          <button class="chk" role="checkbox" aria-checked="${!!t.completedAt}" aria-label="Feta: ${esc(t.title)}" data-toggle="${t.id}"></button>
-          <button type="button" class="t" data-id="${t.id}">${esc(t.title)}${t.details ? `<small>${esc(t.details.split("\n")[0])}</small>` : ""}</button>
-          <div class="meta">${rep ? `<span class="chip">↻ ${rep}</span>` : ""}${t.dueDate ? `<span class="chip${late ? " late" : ""}">${late ? "Endarrerida · " : ""}${esc(relDate(t.dueDate))}${t.dueTime ? " " + esc(t.dueTime) : ""}</span>` : ""}</div></div>`;
-      }).join("") || `<p class="empty">${EMPTY[filter]}</p>`}</div>`;
+      ${!shown.length ? `<p class="empty">${EMPTY[filter]}</p>`
+        : filter === "pending" ? `<div class="groups">${GROUPS.map(([f, l]) => [l, pick(shown, f, day)]).filter(([, items]) => items.length).map(([l, items]) => `<section class="sect"><h2>${l}</h2><div class="list">${items.map(row).join("")}</div></section>`).join("")}</div>`
+        : `<div class="list ruled">${shown.map(row).join("")}</div>`}`;
 
     el.querySelector("[data-new]").onclick = () => taskForm();
     el.querySelector("[data-quick]").onsubmit = (e) => {

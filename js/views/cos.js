@@ -1,6 +1,6 @@
 // Cos: mapa de músculs, galeria de màquines i mesures.
 import * as store from "../store.js";
-import { esc, today, addDays, mondayOf, prettyDate, relDate, openForm, openPanel, formData, num, lineChart, barChart, diffDays, repaint } from "../util.js";
+import { esc, today, addDays, mondayOf, prettyDate, relDate, openForm, openPanel, formData, num, lineChart, barChart, viewWidth, diffDays, repaint } from "../util.js";
 import { removeWithUndo } from "../forms.js";
 import { MUSCLES, musclesOf, keyOf, bodyMap, machineArt } from "../muscles.js";
 
@@ -218,8 +218,7 @@ function measures(body, chart) {
   return `<section class="sect"><div class="sechead"><h2>Mesures</h2>
       <select data-day aria-label="Dia de les mesures">${body.map((x) => `<option value="${esc(x.id)}"${x === b ? " selected" : ""}>${esc(prettyDate(x.date, true))}</option>`).join("")}</select>
       <button type="button" class="btn sm" data-b="${esc(b.id)}">Edita</button></div>
-    ${chart}
-    <div class="stats">${tiles}</div>
+    <div class="measures">${chart}<div class="stats">${tiles}</div></div>
     <p class="mut hint">Tria una mesura per veure'n l'evolució a la gràfica. Són dades de tot el cos: la bàscula no les separa per múscul.${b.note ? `<br>Nota: ${esc(b.note)}` : ""}</p></section>`;
 }
 
@@ -228,7 +227,7 @@ function measures(body, chart) {
 function sessions(workouts, bars) {
   const shown = allSessions ? workouts : workouts.slice(0, FEW_SESSIONS);
   return `<section class="sect"><h2>Sessions</h2>${workouts.length ? `<div class="grid two">
-      <div><h3>Per setmana</h3>${barChart(bars, { label: "Sessions per setmana" })}</div>
+      <div><h3>Per setmana</h3>${barChart(bars, { label: "Sessions per setmana", w: viewWidth() >= 760 ? viewWidth() / 2 - 20 : viewWidth() })}</div>
       <div><h3>Últimes</h3><div class="list">${shown.map((w) => `<button type="button" class="line" data-w="${esc(w.id)}" data-key="w-${esc(w.id)}"><span>${esc(w.title)}<small>${[w.minutes && `${w.minutes} min`, w.exercises?.length && `${w.exercises.length} ${w.exercises.length === 1 ? "exercici" : "exercicis"}`].filter(Boolean).join(" · ")}</small></span><small>${esc(relDate(w.date))}</small></button>`).join("")}</div>
       ${workouts.length > FEW_SESSIONS ? `<button type="button" class="btn sm after" data-all="sessions" aria-expanded="${allSessions}">${allSessions ? "Mostra'n menys" : `Mostra les ${workouts.length} sessions`}</button>` : ""}</div>
     </div>` : '<p class="empty">Encara no hi ha cap sessió. Registra la primera amb «Nova sessió».</p>'}</section>`;
@@ -275,7 +274,7 @@ export const cos = {
 
       ${muscleSection(list)}
       ${gallery(list)}
-      ${measures(body, `<div class="evo"><h3>${shown.label}${shown.unit ? ` (${shown.unit})` : ""}, últims 120 dies</h3>${series.length ? lineChart(series, { unit: shown.unit, label: shown.label, wide: true }) : '<p class="empty">Cap registre els últims 120 dies.</p>'}</div>`)}
+      ${measures(body, `<div class="evo"><h3>${shown.label}${shown.unit ? ` (${shown.unit})` : ""}, últims 120 dies</h3>${series.length ? lineChart(series, { unit: shown.unit, label: shown.label, w: innerWidth >= 1500 ? viewWidth() / 2 - 24 : viewWidth(), h: 260 }) : '<p class="empty">Cap registre els últims 120 dies.</p>'}</div>`)}
       ${sessions(workouts, bars)}`;
 
     el.querySelector("[data-new]").onclick = () => workoutForm();

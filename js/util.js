@@ -220,13 +220,13 @@ export function refocus(key) {
 
 export const formData = (form) => Object.fromEntries(new FormData(form).entries());
 
-const narrow = matchMedia("(max-width: 860px)");
-/** Amplada del dibuix: propera a la real, perquè el text de la gràfica no s'encongeixi al mòbil. */
-const chartWidth = (wide) => (narrow.matches ? Math.max(260, Math.min(560, innerWidth - 32)) : wide ? 860 : 480);
+/** Amplada de la vista. Les gràfiques es dibuixen a la mida real perquè el text no s'encongeixi ni s'engrandeixi. */
+export const viewWidth = () => $("#view").clientWidth || 480;
+const inDialog = () => Math.min(480, innerWidth - 60);
 const dec = (v) => String(Math.round(v * 100) / 100).replace(".", ",");
 
 /** Gràfica de línia amb punts. points = [{x: dia AAAA-MM-DD, y: nombre}] */
-export function lineChart(points, { unit = "", label = "Evolució", wide = false, w = chartWidth(wide), h = 220 } = {}) {
+export function lineChart(points, { unit = "", label = "Evolució", w = inDialog(), h = 220 } = {}) {
   if (!points.length) return "";
   const pad = { l: 44, r: 14, t: 14, b: 26 };
   const xs = points.map((p) => parseYmd(p.x).getTime());
@@ -255,7 +255,7 @@ export function lineChart(points, { unit = "", label = "Evolució", wide = false
 }
 
 /** Barres amb etiqueta per columna. bars = [{label, v}] */
-export function barChart(bars, { label = "", w = chartWidth(), h = 220 } = {}) {
+export function barChart(bars, { label = "", w = 480, h = 220 } = {}) {
   const pad = { l: 0, r: 0, t: 24, b: 26 };
   const max = Math.max(1, ...bars.map((b) => b.v));
   const bw = (w - pad.l - pad.r) / bars.length;
