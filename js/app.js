@@ -1,7 +1,7 @@
 // Arrencada: inici de sessió, menú lateral, rutes per hash (#/idees…) i repintat quan canvien les dades.
 import * as store from "./store.js";
 import * as cloud from "./cloud.js";
-import { $, ask, move, repaint, focusKey, refocus, showError, clearErrors } from "./util.js";
+import { $, ask, move, repaint, focusKey, refocus, checkFit, isFit, showError, clearErrors } from "./util.js";
 import { avui } from "./views/avui.js";
 import { idees } from "./views/idees.js";
 import { cos } from "./views/cos.js";
@@ -40,6 +40,7 @@ function render() {
   $("#app").hidden = !inside;
   if (!inside) { $("#view").innerHTML = ""; lastId = null; document.title = "Agent"; return; }
   const tab = current();
+  checkFit();
   renderNav(tab);
   const main = $("#view");
   // En repintar (també quan arriben canvis d'un altre aparell) es conserva el que s'està escrivint a la vista.
@@ -91,7 +92,7 @@ function renderStatus(s) {
   const sync = s.state === "offline" ? `Sense connexió.${waiting}` : s.state === "error" ? `No s'ha pogut sincronitzar: ${s.message.trim()}.${waiting}` : "";
   const text = [sync, cannotSave && "Aquest navegador no pot desar la còpia local: no ho permet o és ple. Allibera espai per no perdre canvis."].filter(Boolean).join(" ");
   $("#retry").hidden = !sync;
-  if (text !== warned) { warned = text; $("#notice span").textContent = text; $("#notice").hidden = !text; }
+  if (text !== warned) { warned = text; $("#notice span").textContent = text; $("#notice").hidden = !text; if (isFit()) schedule(); }
 }
 cloud.onStatus(renderStatus);
 
@@ -134,12 +135,16 @@ store.load();
 store.onChange(schedule);
 store.onFailure(() => { cannotSave = true; renderStatus(cloud.getStatus()); });
 window.addEventListener("hashchange", render);
-// Les gràfiques depenen de l'amplada. Al mòbil, el teclat només canvia l'alçada i no ha de repintar res.
-let width = innerWidth, resizing;
+// Les gràfiques depenen de l'amplada i, a l'ordinador, les pàgines i el calendari també de l'alçada. Al mòbil, el teclat només canvia l'alçada i no ha de repintar res.
+let resizing;
+const fit = () => (innerWidth > 860 ? `${innerWidth}×${innerHeight}×${getComputedStyle(document.documentElement).fontSize}` : `${innerWidth}`);
+let size = fit();
 window.addEventListener("resize", () => {
-  if (innerWidth === width) return;
-  width = innerWidth;
+  if (fit() === size) return;
+  size = fit();
   clearTimeout(resizing); resizing = setTimeout(schedule, 150);
 });
 render();
 cloud.sync();
+// Amb la lletra definitiva, les línies fan una altra mida i es torna a repartir.
+document.fonts.ready.then(() => { if (isFit()) schedule(); });
