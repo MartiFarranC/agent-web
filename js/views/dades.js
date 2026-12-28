@@ -29,7 +29,7 @@ export const dades = {
       <div class="head"><div><div class="lab">Còpia i importació</div><h1>Dades<em>.</em></h1>
         <p>Es desen a la teva base de dades i es veuen igual a tots els aparells on entris.</p></div></div>
 
-      <div class="grid two">
+      <div class="grid two places">
         <section class="sect"><h2>Què hi ha desat</h2><table class="t"><tbody>
           ${Object.keys(store.COLLECTIONS).map((c) => `<tr><th scope="row">${LABELS[c]}</th><td>${store.list(c).length}</td></tr>`).join("")}
         </tbody></table></section>
