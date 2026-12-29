@@ -304,9 +304,12 @@ button.chip.on { color: var(--ink); border-color: var(--co); }
 .sl3 { fill: #d24a2e; background: #d24a2e; }
 .sl4 { fill: #ff7d5e; background: #ff7d5e; }
 .sl5 { fill: #ffc9b8; background: #ffc9b8; }
+.mu.ind { stroke: var(--ink); stroke-dasharray: 3 3; }
+.legend i.ind { border: 1px dashed var(--ink); }
 .who { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding-bottom: 12px; border-bottom: 1px solid var(--mut); }
 .infocol > .link { align-self: flex-start; }
 .grade { align-items: center; }
+.grade > :last-child { flex: none; }
 .grade b { font-weight: 600; }
 .meter { display: grid; grid-template-columns: repeat(5, 1.5rem); gap: 3px; margin-top: 6px; }
 .meter i { height: 6px; }
