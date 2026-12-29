@@ -19,7 +19,7 @@ const WEB_FILES = Object.values(store.COLLECTIONS).map((d) => d.file);
 let lastReport = "", wipeError = "";
 let part = "copies";
 const PARTS = [["copies", "Còpies"], ["sessio", "Sessió i esborrat"]];
-const LABELS = { notes: "Idees", tasks: "Tasques", events: "Esdeveniments", workouts: "Sessions de cos", body: "Mesures" };
+const LABELS = { notes: "Idees", tasks: "Tasques", events: "Esdeveniments", workouts: "Sessions de cos", body: "Mesures", profile: "Perfil" };
 
 export const dades = {
   id: "dades", label: "Dades",

@@ -23,6 +23,7 @@ export const COLLECTIONS = {
   tasks: { app: true, file: "tasks.json", fields: ["title", "details", "dueDate", "dueTime", "repeat", "remindMinutesBefore", "completedAt"] },
   events: { app: true, file: "events.json", fields: ["title", "start", "end", "timeZone", "allDay", "location", "details", "repeat", "calendar"] },
   workouts: { app: false, file: "web_workouts.json", fields: ["date", "title", "minutes", "exercises", "note"] },
+  profile: { app: false, file: "web_profile.json", fields: ["birthDate", "sex", "heightCm"] },
   body: { app: false, file: "web_body.json", fields: ["date", "weightKg", "waistCm", ...BODY_METRICS, "note"] },
 };
 const COMMON = ["id", "createdAt", "updatedAt", "deletedAt"];

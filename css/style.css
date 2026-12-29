@@ -298,6 +298,24 @@ button.chip.on { color: var(--ink); border-color: var(--co); }
 .s1 { fill: #7a3a2b; background: #7a3a2b; }
 .s2 { fill: #b8472f; background: #b8472f; }
 .s3 { fill: var(--co); background: var(--co); }
+/* nivells de força: un sol to, del més fosc al més clar */
+.sl1 { fill: #6b3427; background: #6b3427; }
+.sl2 { fill: #9c402b; background: #9c402b; }
+.sl3 { fill: #d24a2e; background: #d24a2e; }
+.sl4 { fill: #ff7d5e; background: #ff7d5e; }
+.sl5 { fill: #ffc9b8; background: #ffc9b8; }
+.who { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding-bottom: 12px; border-bottom: 1px solid var(--mut); }
+.infocol > .link { align-self: flex-start; }
+.grade { align-items: center; }
+.grade b { font-weight: 600; }
+.meter { display: grid; grid-template-columns: repeat(5, 1.5rem); gap: 3px; margin-top: 6px; }
+.meter i { height: 6px; }
+.meter i:not([class^=sl]) { background: #3a403d; }
+.cuts i { display: inline-block; width: 10px; height: 10px; margin-right: 10px; }
+.cuts tr.on :is(th, td) { font-weight: 700; color: var(--ink); border-bottom-color: var(--co); }
+.cuts tr:not(.on) :is(th, td) { color: var(--mut); font-weight: 400; }
+.panel section h3 { font-size: 1rem; margin-bottom: 8px; }
+.sources { margin: 0; padding-left: 20px; font-size: .875rem; }
 .mu:hover { stroke: var(--mut); }
 .mu.on { stroke: var(--ink); }
 .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 12px; font-size: .75rem; color: var(--mut); }
@@ -325,6 +343,7 @@ details.more summary { cursor: pointer; font-size: .875rem; padding: 12px 0; }
 details.more .row { margin-top: 10px; }
 table.t { width: 100%; border-collapse: collapse; }
 table.t :is(th, td) { padding: 12px 0; border-bottom: 1px solid var(--ln); font-weight: 400; text-align: left; }
+table.t.cuts :is(th, td) { padding: 8px 0; }
 table.t td { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ex-row { display: grid; grid-template-columns: minmax(0, 2.4fr) repeat(3, minmax(0, 1fr)) auto; gap: 8px 12px; margin: 8px 0 16px; align-items: end; }
 

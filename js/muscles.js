@@ -84,6 +84,6 @@ function figure(parts, label, x, state, selected) {
     <text x="100" y="456" text-anchor="middle">${label}</text></g>`;
 }
 
-/** Cos de davant i d'esquena. state(id) dona el nivell de color, de 0 (sense dades) a 3. */
+/** Cos de davant i d'esquena. state(id) dona el color: la classe «s» més de 0 (sense dades) a 3, o de l1 a l5 per als nivells de força. */
 export const bodyMap = (state, selected) => `<svg class="bodymap" viewBox="20 4 350 460" aria-hidden="true">
   ${figure(FRONT, "Davant", 0, state, selected)}${figure(BACK, "Esquena", 190, state, selected)}</svg>`;
