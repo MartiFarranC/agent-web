@@ -60,6 +60,7 @@ Quan l'app els admeti, cal treure `forApp` i `keepWebOnly` de `js/store.js`.
 
 - Tots els exercicis surten del mateix estudi (Piper et al., 2021 i 2022, CC BY 4.0), perquè la gent amb qui es compara sigui la mateixa: estudiants de 18 a 25 anys, per sexe i classe de pes. No s'hi han de barrejar altres fonts.
 - Té press de banca, press d'espatlles, jalón, curl de bíceps i leg press. Els altres exercicis no donen nivell.
+- Un múscul que no és el principal en cap d'aquests exercicis, però hi ajuda, surt amb nivell «Indirecte».
 - L'alçada no hi intervé: l'estudi separa per pes. `height_cm` es conserva a la taula, però ara no es fa servir.
 - Un registre sense repeticions es pren com a màxim d'una repetició. Amb 2 a 12, s'estima amb la fórmula de Brzycki.
 - No s'hi poden copiar les taules de Strength Level: les seves condicions no ho permeten.
