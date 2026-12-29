@@ -16,6 +16,7 @@ El codi és públic. Les dades no: són a Supabase i només les pot llegir i can
 | `js/cloud.js` | Inici de sessió i sincronització |
 | `js/store.js` | Dades en memòria, amb una còpia al navegador per obrir ràpid i sense connexió |
 | `js/muscles.js` | Quins músculs treballa cada exercici i el dibuix del cos |
+| `js/standards.js` | Nivell de força: taules de referència i càlcul |
 | `js/machines.js` | Els dibuixos de les màquines |
 | `js/views/` | Una vista per pestanya |
 | `supabase/migrations/` | Taules i regles d'accés |
@@ -53,6 +54,16 @@ L'app d'Android llegeix `events.json` en mode estricte i no coneix `calendar` ni
 
 Quan l'app els admeti, cal treure `forApp` i `keepWebOnly` de `js/store.js`.
 
+## Nivell de força
+
+«Cos → Nivell» posa cada múscul en un de cinc nivells: Baix, Just, Mitjana, Bé i Excel·lent. Cada nivell és un 20 % de la gent de referència del mateix sexe. Compta el millor exercici en què el múscul és el principal.
+
+- Press de pit, press d'espatlles, jalón, curl de bíceps i leg press: Piper et al. (2021 i 2022, CC BY 4.0), per classe de pes. L'alçada no hi intervé, perquè l'estudi no la separa.
+- Leg curl i leg extension: Stanelle et al. (2021), ajustat amb el quadrat de l'alçada.
+- Edat: corba de Lindle et al. (1997).
+- Un registre sense repeticions es pren com a màxim d'una repetició. Amb 2 a 12, s'estima amb la fórmula de Brzycki.
+- Per afegir un exercici cal una font publicada amb mitjana i desviació, i una línia a `REFERENCES`. No s'hi poden copiar les taules de Strength Level: les seves condicions no ho permeten.
+
 ## Disseny
 
 Els colors, les mides i les regles de forma són al començament de `css/style.css`. A part d'això:
@@ -76,6 +87,7 @@ El projecte de Supabase és compartit amb altres aplicacions. Les taules d'aques
 | `agent_events` | Calendari | `title`, `starts_at`, `ends_at` |
 | `agent_workouts` | Cos, sessions | `day`, `title` |
 | `agent_body` | Cos, pes, cintura i mesures de la bàscula | `day` |
+| `agent_profile` | Cos, naixement, sexe i alçada (una sola fila, `id` = `me`) | cap |
 
 `agent_private.owner` diu quin compte hi té accés. En una instal·lació nova cal omplir-la un cop amb l'`id` de l'usuari.
 

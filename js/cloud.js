@@ -7,7 +7,7 @@ const { createClient } = globalThis.supabase;
 // Clau de sessió pròpia: altres webs del mateix domini fan servir el mateix projecte.
 const db = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "agent.cloud.auth", detectSessionInUrl: false } });
 
-const TABLES = { notes: "agent_notes", tasks: "agent_tasks", events: "agent_events", workouts: "agent_workouts", body: "agent_body" };
+const TABLES = { notes: "agent_notes", tasks: "agent_tasks", events: "agent_events", workouts: "agent_workouts", body: "agent_body", profile: "agent_profile" };
 const RENAMED = { events: { start: "starts_at", end: "ends_at" }, workouts: { date: "day" }, body: { date: "day" } };
 const INSTANTS = ["createdAt", "updatedAt", "deletedAt", "completedAt"];
 const PAGE = 1000, BATCH = 200, EVERY = 60_000;
