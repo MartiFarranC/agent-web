@@ -15,7 +15,8 @@ El codi és públic. Les dades no: són a Supabase i només les pot llegir i can
 | `js/config.js` | Adreça i clau pública del projecte de Supabase |
 | `js/cloud.js` | Inici de sessió i sincronització |
 | `js/store.js` | Dades en memòria, amb una còpia al navegador per obrir ràpid i sense connexió |
-| `js/muscles.js` | Quins músculs treballa cada exercici, i els dibuixos del cos i de les màquines |
+| `js/muscles.js` | Quins músculs treballa cada exercici i el dibuix del cos |
+| `js/machines.js` | Els dibuixos de les màquines |
 | `js/views/` | Una vista per pestanya |
 | `supabase/migrations/` | Taules i regles d'accés |
 | `vendor/supabase.js` | `@supabase/supabase-js` 2.121.0, sense canvis |
