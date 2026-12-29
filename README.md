@@ -58,11 +58,11 @@ Quan l'app els admeti, cal treure `forApp` i `keepWebOnly` de `js/store.js`.
 
 «Cos → Nivell» posa cada múscul en un de cinc nivells: Baix, Just, Mitjana, Bé i Excel·lent. Cada nivell és un 20 % de la gent de referència del mateix sexe. Compta el millor exercici en què el múscul és el principal.
 
-- Press de pit, press d'espatlles, jalón, curl de bíceps i leg press: Piper et al. (2021 i 2022, CC BY 4.0), per classe de pes. L'alçada no hi intervé, perquè l'estudi no la separa.
-- Leg curl i leg extension: Stanelle et al. (2021), ajustat amb el quadrat de l'alçada.
-- Edat: corba de Lindle et al. (1997).
+- Tots els exercicis surten del mateix estudi (Piper et al., 2021 i 2022, CC BY 4.0), perquè la gent amb qui es compara sigui la mateixa: estudiants de 18 a 25 anys, per sexe i classe de pes. No s'hi han de barrejar altres fonts.
+- Té press de banca, press d'espatlles, jalón, curl de bíceps i leg press. Els altres exercicis no donen nivell.
+- L'alçada no hi intervé: l'estudi separa per pes. `height_cm` es conserva a la taula, però ara no es fa servir.
 - Un registre sense repeticions es pren com a màxim d'una repetició. Amb 2 a 12, s'estima amb la fórmula de Brzycki.
-- Per afegir un exercici cal una font publicada amb mitjana i desviació, i una línia a `REFERENCES`. No s'hi poden copiar les taules de Strength Level: les seves condicions no ho permeten.
+- No s'hi poden copiar les taules de Strength Level: les seves condicions no ho permeten.
 
 ## Disseny
 
