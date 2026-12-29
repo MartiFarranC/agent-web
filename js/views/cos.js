@@ -2,7 +2,8 @@
 import * as store from "../store.js";
 import { esc, today, addDays, mondayOf, prettyDate, relDate, openForm, openPanel, formData, num, lineChart, barChart, viewWidth, diffDays, repaint, layout, partsHtml, isFit } from "../util.js";
 import { removeWithUndo } from "../forms.js";
-import { MUSCLES, musclesOf, keyOf, bodyMap, machineArt } from "../muscles.js";
+import { MUSCLES, musclesOf, keyOf, bodyMap } from "../muscles.js";
+import { machineArt } from "../machines.js";
 
 const fmt = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
 const fmt2 = (n) => String(Math.round(n * 100) / 100).replace(".", ",");

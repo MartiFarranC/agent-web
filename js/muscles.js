@@ -1,4 +1,4 @@
-// Músculs: quins treballa cada exercici, el dibuix del cos i els dibuixos de les màquines.
+// Músculs: quins treballa cada exercici i el dibuix del cos.
 
 export const MUSCLES = {
   pit: "Pit", espatlles: "Espatlles", trapezi: "Trapezi", dorsals: "Dorsals", lumbars: "Lumbars",
@@ -9,7 +9,7 @@ export const MUSCLES = {
 /** Nom comparable: sense accents, majúscules ni espais de més. */
 export const keyOf = (name) => String(name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
-// [patró sobre keyOf(nom), músculs principals, secundaris, dibuix]. Guanya el primer que encaixa: els casos
+// [patró sobre keyOf(nom), músculs principals, secundaris, dibuix de machines.js]. Guanya el primer que encaixa: els casos
 // concrets («leg press») van abans que els generals («press»).
 const EXERCISES = [
   [/(leg|knee) raise|elevaci\w* de (cames|piernas)/, ["abdominals"], ["oblics"], "crunch"],
@@ -87,20 +87,3 @@ function figure(parts, label, x, state, selected) {
 /** Cos de davant i d'esquena. state(id) dona el nivell de color, de 0 (sense dades) a 3. */
 export const bodyMap = (state, selected) => `<svg class="bodymap" viewBox="20 4 350 460" aria-hidden="true">
   ${figure(FRONT, "Davant", 0, state, selected)}${figure(BACK, "Esquena", 190, state, selected)}</svg>`;
-
-/* ---------- Dibuixos de les màquines ---------- */
-
-// Classes: a = estructura, b = persona, c = part que es mou.
-const seat = '<path class="a" d="M40 82V60M30 82H92M30 60H56M34 58L28 26"/>';
-const ART = {
-  chest: `${seat}<circle class="h" cx="41" cy="17" r="6"/><path class="b" d="M41 28L44 55L64 57L66 78M42 32L58 38L74 32"/><path class="c" d="M74 22V44M74 33H92V82"/>`,
-  shoulder: `${seat}<circle class="h" cx="41" cy="21" r="6"/><path class="b" d="M41 31L44 55L64 57L66 78M42 34L56 32L58 12"/><path class="c" d="M48 11H70M70 11L92 30V82"/>`,
-  pulldown: `<path class="a" d="M96 82V6H56M40 82V62M30 82H102M32 62H54"/><circle class="h" cx="44" cy="27" r="6"/><path class="b" d="M43 37L44 57L64 59L66 78M43 40L54 34L57 18"/><path class="c" d="M57 6V16M44 18H70"/>`,
-  row: `<path class="a" d="M34 82V62M24 82H102M26 62H46M58 62V34M96 82V40"/><circle class="h" cx="38" cy="20" r="6"/><path class="b" d="M37 30L38 57L60 60L74 76M38 34L46 50L66 44"/><path class="c" d="M66 36V52M66 44H96"/>`,
-  legpress: `<path class="a" d="M22 82H104M34 82V66M22 40L36 66H52"/><circle class="h" cx="26" cy="28" r="6"/><path class="b" d="M29 38L42 61L62 38L84 46M32 43L46 54"/><path class="c" d="M80 26L92 62M86 44H104"/>`,
-  legext: `<path class="a" d="M36 82V58M26 82H96M28 58H58M32 56L26 24M58 58V82"/><circle class="h" cx="39" cy="15" r="6"/><path class="b" d="M39 25L42 53L62 54L86 40M40 31L46 44L50 54"/><path class="c" d="M60 60L84 48M82 34L92 50"/>`,
-  legcurl: `<path class="a" d="M36 82V58M26 82H96M28 58H58M32 56L26 24"/><circle class="h" cx="39" cy="15" r="6"/><path class="b" d="M39 25L42 53L66 54L62 76M40 31L46 44L52 54"/><path class="c" d="M56 74A6 6 0 1 0 56 73.9M88 46A30 30 0 0 1 74 74M74 74L82 73M74 74L76 66"/>`,
-  crunch: `<path class="a" d="M18 80H104"/><circle class="h" cx="36" cy="44" r="6"/><path class="b" d="M42 52L62 72L80 50L92 74M46 56L62 50"/><path class="c" d="M30 28A34 34 0 0 1 58 26M58 26L51 21M58 26L52 32"/>`,
-};
-const GENERIC = '<path class="a" d="M38 44H82"/><path class="c" d="M38 26V62M30 32V56M82 26V62M90 32V56"/>';
-export const machineArt = (art) => `<svg class="mach" viewBox="10 0 100 88" aria-hidden="true">${ART[art] || GENERIC}</svg>`;
