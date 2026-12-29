@@ -4,7 +4,7 @@ import { esc, today, addDays, mondayOf, prettyDate, relDate, openForm, openPanel
 import { removeWithUndo } from "../forms.js";
 import { MUSCLES, musclesOf, keyOf, bodyMap } from "../muscles.js";
 import { machineArt } from "../machines.js";
-import { LEVELS as GRADES, SOURCES, referenceOf, rate } from "../standards.js";
+import { LEVELS as GRADES, SOURCES, AGES, referenceOf, rate } from "../standards.js";
 
 const fmt = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
 const fmt2 = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
@@ -195,30 +195,26 @@ function muscleSection(list) {
 
 const ageOn = (birth, day) => Number(day.slice(0, 4)) - Number(birth.slice(0, 4)) - (day.slice(5) < birth.slice(5) ? 1 : 0);
 
-/** Dades per comparar i què hi falta. L'alçada que surt de la bàscula (pes i IMC) només és una proposta per al formulari. */
+/** Dades per comparar i què hi falta. */
 function whoAmI(body) {
   const p = store.list("profile")[0] || {};
-  const weightKg = body.find((b) => b.weightKg)?.weightKg;
-  const scale = body.find((b) => b.weightKg && b.bmi);
-  const who = { sex: p.sex, age: p.birthDate && ageOn(p.birthDate, today()), heightCm: p.heightCm, weightKg };
-  return { p, who, ready: !!(p.sex && p.birthDate && p.heightCm), guess: scale && Math.round(100 * Math.sqrt(scale.weightKg / scale.bmi)) };
+  const who = { sex: p.sex, age: p.birthDate && ageOn(p.birthDate, today()), weightKg: body.find((b) => b.weightKg)?.weightKg };
+  return { p, who, ready: !!(p.sex && p.birthDate) };
 }
 
-function profileForm({ p, guess }) {
+function profileForm({ p }) {
   openForm({
     title: "Les teves dades",
     html: `<p class="mut">Serveixen per comparar els teus rècords amb gent com tu.</p>
       <label class="f">Data de naixement<input type="date" name="birth" value="${esc(p.birthDate || "")}" max="${today()}"></label>
-      <label class="f">Sexe de les taules<select name="sex"><option value="">Tria'l</option>${[["home", "Home"], ["dona", "Dona"]].map(([v, l]) => `<option value="${v}"${p.sex === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
-      <label class="f">Alçada (cm)<input name="height" inputmode="decimal" value="${p.heightCm ?? guess ?? ""}">${!p.heightCm && guess ? "<span>Calculada amb el pes i l'IMC de la bàscula. Corregeix-la si cal.</span>" : ""}</label>`,
+      <label class="f">Sexe de les taules<select name="sex"><option value="">Tria'l</option>${[["home", "Home"], ["dona", "Dona"]].map(([v, l]) => `<option value="${v}"${p.sex === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>`,
     onSubmit(form) {
-      const f = formData(form), h = num(f.height);
+      const f = formData(form);
       if (!f.birth) return { field: "birth", text: "Posa la data de naixement." };
       const age = ageOn(f.birth, today());
       if (age < 18 || age > 100) return { field: "birth", text: "Les taules són per a gent de 18 anys o més." };
       if (!f.sex) return { field: "sex", text: "Tria amb quines taules et compares." };
-      if (!h || h < 100 || h > 250) return { field: "height", text: "Escriu una alçada entre 100 i 250 cm." };
-      store.save("profile", { id: "me", birthDate: f.birth, sex: f.sex, heightCm: h, deletedAt: undefined });
+      store.save("profile", { id: "me", birthDate: f.birth, sex: f.sex, deletedAt: undefined });
     },
   });
 }
@@ -238,7 +234,7 @@ const meter = (level) => `<span class="meter" aria-hidden="true">${GRADES.map((_
 const missing = (r) => (r.level > 3 ? "Ja ets al nivell més alt" : `Et falten ${fmt(Math.max(0.1, Math.ceil((r.cuts[r.level] - r.rm) * 10) / 10))} kg per a «${GRADES[r.level + 1]}»`);
 
 function levelSection(list, me) {
-  if (!me.ready || !me.who.weightKg) return `<section class="sect"><h2>Nivell</h2><p class="empty">${me.ready ? "Falta el teu pes: registra'l amb «Registra mesures»." : "Per dir-te com estàs a cada múscul cal saber l'edat, el sexe i l'alçada."}${me.ready ? "" : '<br><button type="button" class="btn pri" data-who>Posa les teves dades</button>'}</p></section>`;
+  if (!me.ready || !me.who.weightKg) return `<section class="sect"><h2>Nivell</h2><p class="empty">${me.ready ? "Falta el teu pes: registra'l amb «Registra mesures»." : "Per dir-te com estàs a cada múscul cal saber l'edat i el sexe."}${me.ready ? "" : '<br><button type="button" class="btn pri" data-who>Posa les teves dades</button>'}</p></section>`;
   const { who } = me, all = grades(list, who);
   const ids = Object.keys(MUSCLES).filter((id) => all[id]).sort((a, b) => all[b][0].pct - all[a][0].pct);
   const none = Object.keys(MUSCLES).filter((id) => !all[id]);
@@ -246,9 +242,10 @@ function levelSection(list, me) {
     <div class="mapcol">${bodyMap((id) => (all[id] ? `l${all[id][0].level + 1}` : 0))}
       <div class="legend">${GRADES.map((l, i) => `<span><i class="sl${i + 1}"></i>${l}</span>`).join("")}<span><i class="s0"></i>Sense nivell</span></div></div>
     <div class="infocol">
-      <div class="who"><span>${who.sex === "home" ? "Home" : "Dona"}, ${who.age} anys, ${fmt(who.heightCm)} cm, ${fmt(who.weightKg)} kg</span><button type="button" class="btn sm" data-who>Edita</button></div>
+      <div class="who"><span>${who.sex === "home" ? "Home" : "Dona"}, ${who.age} anys, ${fmt(who.weightKg)} kg</span><button type="button" class="btn sm" data-who>Edita</button></div>
       ${ids.length ? `<div class="list" data-fit="cos-nivell">${ids.map((id) => { const r = all[id][0]; return `<button type="button" class="line grade" data-g="${id}"><span>${MUSCLES[id]}<small>${esc(r.m.name)}, ${fmt(r.from.kg)} kg${r.from.reps > 1 ? ` × ${r.from.reps}` : ""}</small></span><span><b>${GRADES[r.level]}</b>${meter(r.level)}</span></button>`; }).join("")}</div>`
       : '<p class="empty">Encara no hi ha cap rècord que es pugui comparar.</p>'}
+      ${who.age < AGES[0] || who.age > AGES[1] ? `<p class="hint">L'estudi és de gent de ${AGES[0]} a ${AGES[1]} anys. A la teva edat, el nivell és menys precís.</p>` : ""}
       ${none.length ? `<p class="hint">Sense nivell: ${none.map((id) => MUSCLES[id].toLowerCase()).join(", ")}.</p>` : ""}
       <button type="button" class="link" data-how>Com es calcula</button>
     </div></section>`;
@@ -263,19 +260,17 @@ function levelPanel(id, list, who) {
         <p class="mut">${r.from.reps > 1 ? `${load(r.from)}, uns ${fmt(r.rm)} kg a una repetició` : `Rècord de ${fmt(r.rm)} kg`}. Supera el ${r.pct} % de la gent de referència. ${missing(r)}.${n ? "" : rated.length > 1 ? " És el que compta per al múscul." : ""}</p>
         <table class="t cuts"><tbody>${GRADES.map((g, i) => `<tr${i === r.level ? ' class="on" aria-current="true"' : ""}><th scope="row"><i class="sl${i + 1}"></i>${g}</th><td>${i ? `des de ${fmt(r.cuts[i - 1])} kg` : `menys de ${fmt(r.cuts[0])} kg`}</td></tr>`).join("")}</tbody></table></section>`).join("")
       : '<p class="mut">Aquest múscul no té nivell perquè no hi ha cap rècord que es pugui comparar.</p>')
-      + (others.length ? `<p class="mut">Sense comparar: ${others.map((m) => esc(m.name)).join(", ")}. ${others.some((m) => referenceOf(m.name)) ? "Falta un registre amb pes i 12 repeticions o menys." : "No hi ha cap taula fiable per a aquest exercici."}</p>` : ""),
+      + (others.length ? `<p class="mut">Sense comparar: ${others.map((m) => esc(m.name)).join(", ")}. ${others.some((m) => referenceOf(m.name)) ? "Falta un registre amb pes i 12 repeticions o menys." : "L'estudi de referència no inclou aquest exercici."}</p>` : ""),
   });
 }
 
 function howPanel() {
   openPanel({
     title: "Com es calcula el nivell",
-    html: `<p>El teu rècord de cada exercici es compara amb el de gent del mateix sexe. Cada nivell és una cinquena part d'aquesta gent: «Baix» és el 20 % que aixeca menys i «Excel·lent», el 20 % que aixeca més.</p>
-      <p>Si un múscul té més d'un exercici, compta el millor. Els exercicis on el múscul només ajuda no compten.</p>
-      <p><b>Pit, espatlles, dorsals, bíceps i premsa de cames:</b> estudiants de 18 a 25 anys amb un pes com el teu. Van fer 10 repeticions, i d'aquí s'estima el màxim.</p>
-      <p><b>Leg curl i leg extension:</b> adults de 18 a 60 anys sense entrenar, ajustat a la teva alçada.</p>
-      <p><b>Edat:</b> es descompta la força que es perd amb els anys segons un estudi de 654 persones.</p>
-      <p class="mut">És orientatiu. Cada màquina marca els quilos a la seva manera, i els estudis van fer servir altres màquines, i barra per al pit i les espatlles.</p>
+    html: `<p>A tots els músculs et compares amb la mateixa gent: estudiants de ${AGES[0]} a ${AGES[1]} anys d'un curs universitari de força, del teu sexe i amb un pes com el teu. L'estudi va mesurar 1.095 homes i 371 dones.</p>
+      <p>Cada nivell és una cinquena part d'aquesta gent: «Baix» és el 20 % que aixeca menys i «Excel·lent», el 20 % que aixeca més.</p>
+      <p>L'estudi té press de banca, press d'espatlles, jalón, curl de bíceps i premsa de cames. Els altres exercicis no compten. Si un múscul en té més d'un, compta el millor.</p>
+      <p class="mut">És orientatiu. Els estudiants van fer 10 repeticions i d'aquí s'estima el màxim. Van fer servir barra per al pit i les espatlles, i cada màquina marca els quilos a la seva manera.</p>
       <ul class="sources">${SOURCES.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul>`,
   });
 }

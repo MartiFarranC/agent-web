@@ -1,20 +1,18 @@
-// Nivell de força: compara un rècord amb valors de referència publicats, segons sexe, edat, pes i alçada.
+// Nivell de força: compara un rècord amb el de gent del mateix sexe i un pes semblant.
 //
-// [A] Piper et al., «Establishing Normative Data for 10RM Strength Scores in College-Aged Males» (2021) i «… Females» (2022),
-//     International Journal of Strength and Conditioning, CC BY 4.0. 1.095 homes i 371 dones de 18 a 25 anys. Taules prèvies
-//     a l'entrenament: mitjana i desviació de 10RM, en lliures, per classe de pes.
-// [B] Stanelle et al., «Predicting muscular strength using demographics, skeletal dimensions, and body composition measures»,
-//     Sports Medicine and Health Science 2021;3(1):34-39. 74 homes i 73 dones de 18 a 60 anys sense entrenar. 1RM en kg.
-// [C] Lindle et al., «Age and gender comparisons of muscle strength in 654 women and men aged 20–93 yr»,
-//     J Appl Physiol 1997;83(5):1581-1587. Força isomètrica del quàdriceps segons l'edat i el sexe (taula 4).
+// Tots els exercicis surten del mateix estudi, i per tant de la mateixa gent: 1.095 homes i 371 dones de 18 a 25 anys d'un curs
+// universitari de força. Piper et al., «Establishing Normative Data for 10RM Strength Scores in College-Aged Males» (2021) i
+// «… Females» (2022), International Journal of Strength and Conditioning, CC BY 4.0. Taules prèvies a l'entrenament: mitjana i
+// desviació de 10RM, en lliures, per classe de pes. No s'hi han de barrejar altres estudis: els nivells deixarien de ser comparables.
 import { keyOf } from "./muscles.js";
 
 export const SOURCES = [
   ["Piper et al., homes (2021)", "https://journal.iusca.org/index.php/Journal/article/view/40"],
   ["Piper et al., dones (2022)", "https://journal.iusca.org/index.php/Journal/article/view/138"],
-  ["Stanelle et al. (2021)", "https://pmc.ncbi.nlm.nih.gov/articles/PMC9219326"],
-  ["Lindle et al. (1997)", "https://www.researchgate.net/publication/13855279_Age_and_gender_comparisons_of_muscle_strength_in_654_women_and_men_aged_20-93_yr"],
 ];
+
+/** Edats de la gent de l'estudi. */
+export const AGES = [18, 25];
 
 /** Cinc nivells, un per cada cinquena part de la gent de referència. */
 export const LEVELS = ["Baix", "Just", "Mitjana", "Bé", "Excel·lent"];
@@ -27,7 +25,7 @@ const oneRm = (kg, reps) => (kg * 36) / (37 - reps);
 
 // Centre de cada classe de pes, en lliures. Les dels extrems són obertes: el valor hi és aproximat.
 const CLASSES = { home: [128, 142.5, 157.5, 177.5, 200, 225, 255, 285], dona: [105, 115, 125, 135, 147.5, 165, 187.5, 215] };
-const A = {
+const TABLES = {
   pulldown: {
     home: [[107.2, 114.93, 124.89, 131.67, 139.72, 139.63, 139.92, 143.8], [18.22, 20.65, 23.15, 22.79, 27.37, 27.95, 26.24, 25.85]],
     dona: [[67.25, 66.57, 72.04, 71.69, 76.45, 77.1, 77.82, 87.12], [15.68, 10.24, 10.99, 13.51, 12.69, 11.36, 12.61, 12.5]],
@@ -49,15 +47,10 @@ const A = {
     dona: [[182.5, 210.36, 215.41, 232.98, 249.28, 251.13, 289.74, 315.9], [49.51, 60.97, 73.68, 66.12, 69.47, 86.44, 74.98, 102.75]],
   },
 };
-const B = { legcurl: { home: [96.3, 19.1], dona: [61.9, 13.4] }, legext: { home: [84.8, 20.1], dona: [50.5, 12.5] } };
-const HEIGHT_B = { home: 181, dona: 166 };
-const AGE_A = 20, AGE_B = { home: 35, dona: 37 };
-
 // Exercici de referència de cada nom. Guanya el primer que encaixa; null vol dir que no és comparable.
 const REFERENCES = [
   [/dumbbell|mancuern|manuell|single|unilateral|one.?(arm|leg)|a una (ma|cama|pierna)|assist/, null],
-  [/leg ?ext|extensi\w* (de )?(cam|quad|pierna|cuad)/, "legext"],
-  [/(leg|hamstring) ?curl|femoral|curl de (cam|pierna)/, "legcurl"],
+  [/leg ?ext|extensi|(leg|hamstring) ?curl|femoral|curl de (cam|pierna)/, null],
   [/leg ?press|premsa|prensa/, "legpress"],
   [/vertical traction|pull ?down|jalon/, "pulldown"],
   [/tricep|push ?down/, null],
@@ -73,21 +66,10 @@ function atWeight(xs, ys, x) {
   const i = xs.findIndex((v) => v >= x);
   return i < 0 ? ys[ys.length - 1] : ys[i - 1] + ((x - xs[i - 1]) / (xs[i] - xs[i - 1])) * (ys[i] - ys[i - 1]);
 }
-const force = (sex, age) => (sex === "home" ? 734.96 + 0.01 * age : 450.19 + 1.64 * age) - 0.05 * age * age;
-/** Quina part de la força de l'edat «from» queda a l'edat «age». Fins als 90 anys, que és on arriba l'estudi. */
-const ageFactor = (sex, age, from) => force(sex, Math.min(90, Math.max(from, age))) / force(sex, from);
-
-/** { mean, sd } del 1RM en kg de la gent comparable, o null si no hi ha referència. who = { sex, age, heightCm, weightKg } */
-function norm(ref, { sex, age, heightCm, weightKg }) {
-  if (A[ref]) {
-    const [means, sds] = A[ref][sex], lb = weightKg / LB;
-    const k = LB * oneRm(1, 10) * ageFactor(sex, age, AGE_A);
-    return { mean: atWeight(CLASSES[sex], means, lb) * k, sd: atWeight(CLASSES[sex], sds, lb) * k };
-  }
-  if (!B[ref]) return null;
-  // Aquí no hi ha taula per pes. La força creix amb la secció del múscul, és a dir, amb el quadrat de l'alçada.
-  const k = (heightCm / HEIGHT_B[sex]) ** 2 * ageFactor(sex, age, AGE_B[sex]);
-  return { mean: B[ref][sex][0] * k, sd: B[ref][sex][1] * k };
+/** { mean, sd } del 1RM en kg de la gent comparable. who = { sex, weightKg } */
+function norm(ref, { sex, weightKg }) {
+  const [means, sds] = TABLES[ref][sex], lb = weightKg / LB, k = LB * oneRm(1, 10);
+  return { mean: atWeight(CLASSES[sex], means, lb) * k, sd: atWeight(CLASSES[sex], sds, lb) * k };
 }
 
 /** Millor 1RM d'uns registres. Sense repeticions, el pes ja és un màxim; amb més de 12, l'estimació no és fiable. */
